@@ -79,21 +79,21 @@ export default function PanIndiaPresence({ settings }: PanIndiaPresenceProps = {
   const onCallPhone = settings?.helpline || settings?.whatsapp || settings?.phone || "8355976842";
 
   return (
-    <section id="presence" className="py-14 sm:py-24 bg-slate-50 dark:bg-navy-950 border-b border-slate-200 dark:border-navy-800/80 overflow-hidden relative">
+    <section id="presence" className="py-8 sm:py-16 lg:py-24 bg-slate-50 dark:bg-navy-950 border-b border-slate-200 dark:border-navy-800/80 overflow-hidden relative">
       {/* Background radial glow */}
       <div className="absolute top-1/3 right-10 w-96 h-96 bg-red-600/5 dark:bg-red-600/10 rounded-full blur-3xl pointer-events-none" />
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 relative z-10">
         {/* Section Header */}
-        <div className="flex flex-col items-center text-center max-w-3xl mx-auto mb-10 sm:mb-14">
-          <span className="px-3.5 py-1 rounded-full text-xs font-bold tracking-wider uppercase bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/20 mb-3 shadow-sm">
+        <div className="flex flex-col items-center text-center max-w-3xl mx-auto mb-6 sm:mb-12">
+          <span className="px-2.5 sm:px-3.5 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-xs font-bold tracking-wider uppercase bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/20 mb-2 sm:mb-3 shadow-sm">
             Pan-India Geographic Footprint
           </span>
-          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black text-navy-950 dark:text-white tracking-tight">
+          <h2 className="text-xl sm:text-3xl lg:text-4xl font-black text-navy-950 dark:text-white tracking-tight leading-snug">
             Our Presence Across India
           </h2>
-          <div className="w-16 h-1 bg-gradient-to-r from-red-600 to-rose-500 rounded-full mt-4 mb-3" />
-          <p className="mt-2 text-slate-600 dark:text-slate-300 text-base sm:text-lg leading-relaxed">
+          <div className="w-12 sm:w-16 h-1 bg-gradient-to-r from-red-600 to-rose-500 rounded-full mt-2.5 sm:mt-4 mb-2 sm:mb-3" />
+          <p className="mt-1 sm:mt-2 text-slate-600 dark:text-slate-300 text-[13px] sm:text-base lg:text-lg leading-relaxed">
             Our headquarters is strategically located in <strong>Mumbai</strong>, with a strong presence in all
             major cities and key remote locations across India. This extensive network enables us to deliver our
             services effectively and efficiently to clients nationwide.
@@ -189,7 +189,7 @@ export default function PanIndiaPresence({ settings }: PanIndiaPresenceProps = {
                     )}
                   </div>
 
-                  <h3 className="text-lg font-black text-navy-950 dark:text-white mb-1">
+                  <h3 className="text-[15px] sm:text-lg font-black text-navy-950 dark:text-white mb-1 leading-snug">
                     {office.region}
                   </h3>
                   <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300 mb-3">

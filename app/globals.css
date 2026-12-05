@@ -33,7 +33,7 @@
 html {
   background: var(--background);
   scroll-behavior: smooth;
-  scroll-padding-top: 84px;
+  scroll-padding-top: 68px;
   overflow-x: clip;
   max-width: 100%;
 }
@@ -718,4 +718,26 @@ a,
 
 .mobile-sheet-up {
   animation: mobileSheetUp 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes appBottomSheetUp {
+  from {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.app-bottom-sheet {
+  animation: appBottomSheetUp 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.app-card-press {
+  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease;
+}
+.app-card-press:active {
+  transform: scale(0.985);
 }

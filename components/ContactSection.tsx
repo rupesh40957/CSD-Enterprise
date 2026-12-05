@@ -259,19 +259,19 @@ export default function ContactSection({
   };
 
   return (
-    <section id="contact" className="py-14 sm:py-24 bg-slate-50 dark:bg-navy-950/70 border-b border-slate-200 dark:border-navy-800/80">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 sm:gap-12 items-start">
+    <section id="contact" className="py-8 sm:py-16 lg:py-24 bg-slate-50 dark:bg-navy-950/70 border-b border-slate-200 dark:border-navy-800/80">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-12 items-start">
           {/* Contact Info Column (Appears Below RFQ Form on Mobile for Faster Lead Capture) */}
-          <div className="lg:col-span-5 order-2 lg:order-1 space-y-6">
+          <div className="lg:col-span-5 order-2 lg:order-1 space-y-4 sm:space-y-6">
             <div>
-              <span className="px-3.5 py-1 rounded-full text-xs font-bold tracking-wider uppercase bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/20 mb-3 inline-block">
+              <span className="px-2.5 sm:px-3.5 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-xs font-bold tracking-wider uppercase bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/20 mb-2 sm:mb-3 inline-block">
                 Direct Engineering Inquiries &amp; 24*7 Support
               </span>
-              <h2 className="text-3xl sm:text-4xl font-extrabold text-navy-950 dark:text-white tracking-tight">
+              <h2 className="text-xl sm:text-3xl lg:text-4xl font-extrabold text-navy-950 dark:text-white tracking-tight leading-snug">
                 Initiate a Technical Consultation
               </h2>
-              <p className="mt-4 text-slate-600 dark:text-slate-300 text-sm sm:text-base leading-relaxed">
+              <p className="mt-2 sm:mt-4 text-slate-600 dark:text-slate-300 text-[13px] sm:text-base leading-relaxed">
                 Connect directly with our senior automation, hydrometrology, and satcom architects.
                 Whether drafting an RFQ for a hazardous process plant or expanding statewide telemetry,
                 we provide rigorous proposals and turnkey execution.
@@ -392,9 +392,9 @@ export default function ContactSection({
 
           {/* Guided RFQ Form Column (First on Mobile!) */}
           <div className="lg:col-span-7 order-1 lg:order-2">
-            <div className="glass-panel rounded-3xl p-5 sm:p-10 border border-slate-200 dark:border-slate-700/80 shadow-xl relative">
-              <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
-                <h3 className="text-xl sm:text-2xl font-bold text-navy-950 dark:text-white">
+            <div className="glass-panel rounded-2xl sm:rounded-3xl p-4 sm:p-10 border border-slate-200 dark:border-slate-700/80 shadow-xl relative">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
+                <h3 className="text-base sm:text-2xl font-bold text-navy-950 dark:text-white">
                   Request for Proposal / Inquiry
                 </h3>
                 <span className="lg:hidden inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-red-50 dark:bg-red-950/50 text-[10px] font-bold text-red-600 dark:text-red-400 border border-red-200 dark:border-red-900/50">

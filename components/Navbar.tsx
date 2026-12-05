@@ -4,7 +4,7 @@ import React, { useState, useEffect, useCallback, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, X, ChevronRight, PhoneCall } from "lucide-react";
+import { Menu, X, ChevronRight, PhoneCall, ArrowLeft } from "lucide-react";
 import ThemeToggle from "./ThemeToggle";
 import { WebsiteSettings, NavigationItem } from "@/models";
 
@@ -46,11 +46,16 @@ export default function Navbar({ settings, navItems }: NavbarProps) {
 
   useEffect(() => {
     if (!mobileMenuOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") setMobileMenuPath(null);
     };
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
   }, [mobileMenuOpen]);
 
   // Real-time ScrollSpy on homepage + route-aware highlight on subpages
@@ -176,41 +181,61 @@ export default function Navbar({ settings, navItems }: NavbarProps) {
   const tagline = settings?.tagline || "Vision of Connectivity";
   const directPhone = settings?.helpline || settings?.phone || "+91 8355976842";
 
+  const backHref = pathname.startsWith("/services/")
+    ? "/services"
+    : pathname.startsWith("/projects/")
+    ? "/projects"
+    : pathname.startsWith("/blog/")
+    ? "/blog"
+    : "/";
+
   return (
     <header
       className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
         scrolled
-          ? "bg-white/95 dark:bg-[#060d1a]/95 backdrop-blur-md shadow-md shadow-slate-900/5 dark:shadow-black/30 border-b border-slate-200/80 dark:border-slate-800/90 py-2"
-          : "bg-white/85 dark:bg-[#050b18]/85 backdrop-blur-sm border-b border-slate-200/60 dark:border-slate-800/70 py-2.5 sm:py-3.5"
+          ? "bg-white/95 dark:bg-[#060d1a]/95 backdrop-blur-md shadow-md shadow-slate-900/5 dark:shadow-black/30 border-b border-slate-200/80 dark:border-slate-800/90 py-1.5 sm:py-2"
+          : "bg-white/90 dark:bg-[#050b18]/90 backdrop-blur-sm border-b border-slate-200/60 dark:border-slate-800/70 py-2 sm:py-3.5"
       }`}
     >
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 w-full">
         <div className="flex items-center justify-between gap-2 sm:gap-4 w-full min-w-0">
-          {/* Brand Logo & Name */}
-          <Link
-            href={isHomePage ? "#hero" : "/"}
-            onClick={(e) => handleNavClick(e, "#hero")}
-            className="flex items-center gap-2 sm:gap-3 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 rounded-xl min-w-0 flex-1 lg:flex-none overflow-hidden"
-          >
-            <div className="relative w-[42px] h-[28px] sm:w-[52px] sm:h-[34px] rounded-xl overflow-hidden p-1 flex items-center justify-center transition-transform group-hover:scale-105 shrink-0 bg-white dark:bg-slate-900/90 ring-1 ring-slate-200 dark:ring-slate-700/80 shadow-sm">
-              <Image
-                src={logoSrc}
-                alt={`${companyName} Logo`}
-                width={56}
-                height={36}
-                className="object-contain w-full h-full"
-                priority
-              />
-            </div>
-            <div className="flex flex-col min-w-0 flex-1">
-              <span className="text-[15px] sm:text-xl font-black tracking-tight text-slate-900 dark:text-white leading-none truncate">
-                <span className="text-red-600 dark:text-red-500">{companyName}</span>
-              </span>
-              <span className="text-[8px] sm:text-[10px] tracking-wider uppercase font-bold text-slate-500 dark:text-slate-400 mt-0.5 sm:mt-1 truncate block w-full">
-                {tagline}
-              </span>
-            </div>
-          </Link>
+          <div className="flex items-center gap-1.5 sm:gap-3 min-w-0 flex-1 lg:flex-none overflow-hidden">
+            {!isHomePage && (
+              <Link
+                href={backHref}
+                aria-label="Go back"
+                className="lg:hidden min-w-[34px] min-h-[34px] flex items-center justify-center rounded-xl bg-slate-100/90 dark:bg-navy-900/90 border border-slate-200/80 dark:border-navy-700/80 text-slate-700 dark:text-slate-200 active:scale-95 transition-transform shrink-0"
+              >
+                <ArrowLeft className="w-4 h-4" />
+              </Link>
+            )}
+
+            {/* Brand Logo & Name */}
+            <Link
+              href={isHomePage ? "#hero" : "/"}
+              onClick={(e) => handleNavClick(e, "#hero")}
+              className="flex items-center gap-2 sm:gap-3 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 rounded-xl min-w-0 flex-1 lg:flex-none overflow-hidden"
+            >
+              <div className="relative w-[38px] h-[26px] sm:w-[52px] sm:h-[34px] rounded-lg sm:rounded-xl overflow-hidden p-0.5 sm:p-1 flex items-center justify-center transition-transform group-hover:scale-105 shrink-0 bg-white dark:bg-slate-900/90 ring-1 ring-slate-200 dark:ring-slate-700/80 shadow-sm">
+                <Image
+                  src={logoSrc}
+                  alt={`${companyName} Logo`}
+                  width={56}
+                  height={36}
+                  className="object-contain w-full h-full"
+                  priority
+                />
+              </div>
+              <div className="flex flex-col min-w-0 flex-1">
+                <span className="text-[14px] sm:text-xl font-black tracking-tight text-slate-900 dark:text-white leading-none truncate">
+                  <span className="text-red-600 dark:text-red-500">{companyName}</span>
+                </span>
+                <span className="text-[8px] sm:text-[10px] tracking-wider uppercase font-bold text-slate-500 dark:text-slate-400 mt-0.5 sm:mt-1 truncate block w-full">
+                  {tagline}
+                </span>
+              </div>
+            </Link>
+          </div>
 
           {/* Desktop Navigation Links */}
           <nav className="hidden lg:flex items-center gap-0.5 xl:gap-1.5" aria-label="Primary Navigation">

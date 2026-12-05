@@ -116,18 +116,18 @@ export default function Hero({ slides }: HeroProps) {
       onMouseLeave={() => setIsPaused(false)}
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
-      className="relative min-h-0 lg:min-h-[84vh] pt-22 sm:pt-24 lg:pt-28 pb-10 sm:pb-14 lg:pb-20 flex items-center tech-grid overflow-hidden border-b border-slate-200/80 dark:border-slate-800/80"
+      className="relative min-h-0 lg:min-h-[84vh] pt-18 pb-7 sm:pt-24 sm:pb-14 lg:pt-28 lg:pb-20 flex items-center tech-grid overflow-hidden border-b border-slate-200/80 dark:border-slate-800/80"
     >
       {/* Background radial glow accents */}
       <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[650px] h-[350px] bg-red-600/8 dark:bg-red-600/14 blur-[120px] rounded-full pointer-events-none animate-float" />
       <div className="absolute bottom-10 right-10 w-[400px] h-[300px] bg-slate-500/8 dark:bg-cyan-500/10 blur-[100px] rounded-full pointer-events-none" />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 w-full">
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-6 sm:gap-8 lg:gap-8 items-center">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-5 sm:gap-8 items-center">
           {/* Left Column: Dynamic Hero Content (Immediate Above-the-Fold Paint) */}
-          <div className="md:col-span-7 flex flex-col items-start space-y-4 sm:space-y-5 lg:space-y-6">
+          <div className="md:col-span-7 flex flex-col items-start space-y-3 sm:space-y-5 lg:space-y-6">
             {/* Status Metric Badge */}
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-500/30 text-[11px] sm:text-xs font-semibold text-red-700 dark:text-red-300 shadow-sm backdrop-blur-sm max-w-full">
+            <div className="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-500/30 text-[10px] sm:text-xs font-semibold text-red-700 dark:text-red-300 shadow-sm backdrop-blur-sm max-w-full">
               <span className="flex h-2 w-2 relative shrink-0">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
                 <span className="relative inline-flex rounded-full h-2 w-2 bg-red-600 dark:bg-red-500"></span>
@@ -137,7 +137,7 @@ export default function Hero({ slides }: HeroProps) {
 
             {/* Main Headline with Highlight */}
             <div key={slideKey} className="hero-slide-enter">
-              <h1 className="text-[1.75rem] leading-[1.15] sm:text-4xl lg:text-[3.25rem] font-black tracking-tight text-navy-950 dark:text-white sm:leading-[1.12]">
+              <h1 className="text-[1.375rem] leading-[1.18] sm:text-4xl lg:text-[3.25rem] font-black tracking-tight text-navy-950 dark:text-white sm:leading-[1.12]">
                 {currentSlide.heading}{" "}
                 <span className="text-transparent bg-clip-text bg-gradient-to-r from-red-600 via-rose-500 to-red-500 dark:from-red-400 dark:via-rose-400 dark:to-amber-400">
                   {currentSlide.highlightedText}
@@ -146,25 +146,25 @@ export default function Hero({ slides }: HeroProps) {
             </div>
 
             {/* Sub-headline */}
-            <p className="text-sm sm:text-lg text-slate-600 dark:text-slate-300 max-w-2xl font-normal leading-relaxed">
+            <p className="text-[13px] sm:text-base lg:text-lg text-slate-600 dark:text-slate-300 max-w-2xl font-normal leading-relaxed">
               {currentSlide.description}
             </p>
 
             {/* CTAs */}
-            <div className="w-full sm:w-auto flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 pt-1">
+            <div className="w-full sm:w-auto grid grid-cols-2 sm:flex sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3 pt-0.5 sm:pt-1">
               <Link
                 href={currentSlide.primaryCtaUrl || "#services"}
-                className="min-h-[46px] inline-flex items-center justify-center gap-2 px-6 py-3 text-sm sm:text-base font-bold text-white bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-700 hover:to-rose-700 rounded-xl shadow-lg shadow-red-600/25 hover:shadow-red-600/35 transition-all duration-200 btn-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2"
+                className="min-h-[42px] sm:min-h-[46px] inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3.5 sm:px-6 py-2.5 sm:py-3 text-xs sm:text-base font-bold text-white bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-700 hover:to-rose-700 rounded-xl shadow-lg shadow-red-600/25 hover:shadow-red-600/35 transition-all duration-200 btn-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2 text-center"
               >
-                <span>{currentSlide.primaryCtaText}</span>
-                <ArrowRight className="w-4 h-4" />
+                <span className="truncate">{currentSlide.primaryCtaText}</span>
+                <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
               </Link>
               {currentSlide.secondaryCtaText && (
                 <Link
                   href={currentSlide.secondaryCtaUrl || "#presence"}
-                  className="min-h-[46px] inline-flex items-center justify-center gap-2 px-6 py-3 text-sm sm:text-base font-semibold text-slate-800 dark:text-slate-200 bg-white hover:bg-slate-100 dark:bg-navy-900/80 dark:hover:bg-navy-800 border border-slate-300/90 dark:border-slate-700 rounded-xl shadow-sm transition-all duration-200 btn-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+                  className="min-h-[42px] sm:min-h-[46px] inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3.5 sm:px-6 py-2.5 sm:py-3 text-xs sm:text-base font-semibold text-slate-800 dark:text-slate-200 bg-white hover:bg-slate-100 dark:bg-navy-900/80 dark:hover:bg-navy-800 border border-slate-300/90 dark:border-slate-700 rounded-xl shadow-sm transition-all duration-200 btn-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 text-center"
                 >
-                  <span>{currentSlide.secondaryCtaText}</span>
+                  <span className="truncate">{currentSlide.secondaryCtaText}</span>
                 </Link>
               )}
             </div>
@@ -224,7 +224,7 @@ export default function Hero({ slides }: HeroProps) {
           {/* Right Column: Industrial Mockup Card & Real-Time Telemetry */}
           <div className="md:col-span-5 relative">
             <div className="relative rounded-2xl overflow-hidden glass-panel p-1.5 sm:p-2 shadow-2xl border-glow">
-              <div className="relative h-[245px] sm:h-[290px] md:h-[320px] lg:h-[400px] w-full rounded-xl overflow-hidden bg-navy-950">
+              <div className="relative h-[205px] sm:h-[290px] md:h-[320px] lg:h-[400px] w-full rounded-xl overflow-hidden bg-navy-950">
                 <Image
                   src={currentSlide.image || "/images/automation-hero.jpg"}
                   alt={currentSlide.heading || "Industrial Automation & Control Systems"}

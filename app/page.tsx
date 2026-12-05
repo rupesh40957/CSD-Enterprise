@@ -1,9 +1,12 @@
+import type { Metadata } from "next";
 import { getDatabase } from "@/lib/mongodb";
 import { serializeDoc, serializeDocs } from "@/lib/db-helpers";
 import Navbar from "@/components/Navbar";
 import DynamicSectionRenderer, { DynamicHomeData } from "@/components/DynamicSectionRenderer";
 import FloatingWhatsApp from "@/components/FloatingWhatsApp";
 import Footer from "@/components/Footer";
+import JsonLd from "@/components/JsonLd";
+import { buildOrganizationJsonLd, buildFaqJsonLd } from "@/lib/seo";
 import {
   WebsiteSettings,
   NavigationItem,
@@ -23,6 +26,12 @@ import {
 } from "@/models";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  alternates: {
+    canonical: "/",
+  },
+};
 
 async function getHomeData(): Promise<{
   settings: WebsiteSettings | null;
@@ -100,9 +109,13 @@ async function getHomeData(): Promise<{
 
 export default async function HomePage() {
   const { settings, navigation, homeData } = await getHomeData();
+  const orgJsonLd = buildOrganizationJsonLd(settings);
+  const faqJsonLd = buildFaqJsonLd(homeData.faqs);
 
   return (
     <main className="page-shell relative min-h-screen flex flex-col bg-slate-50 dark:bg-[#050b18] text-slate-900 dark:text-slate-100 transition-colors overflow-hidden">
+      <JsonLd data={orgJsonLd} />
+      <JsonLd data={faqJsonLd} />
       <div className="pointer-events-none absolute inset-0">
         <div className="ambient-orb ambient-orb-red" />
         <div className="ambient-orb ambient-orb-cyan" />

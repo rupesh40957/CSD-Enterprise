@@ -6,7 +6,9 @@ import { Metadata } from "next";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import FloatingWhatsApp from "@/components/FloatingWhatsApp";
+import JsonLd from "@/components/JsonLd";
 import { getServiceDetails } from "@/lib/db-helpers";
+import { buildBreadcrumbJsonLd, buildServiceJsonLd } from "@/lib/seo";
 import {
   ArrowRight,
   CheckCircle2,
@@ -47,10 +49,27 @@ export async function generateMetadata({ params }: ServicePageProps): Promise<Me
   return {
     title,
     description,
+    keywords: [
+      service.title,
+      service.tagline,
+      ...(service.targetIndustries || []),
+      companyName,
+    ].filter(Boolean) as string[],
+    alternates: {
+      canonical: `/services/${slug}`,
+    },
     openGraph: {
       title,
       description,
+      url: `/services/${slug}`,
+      type: "website",
       images: service.image ? [{ url: service.image }] : undefined,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: service.image ? [service.image] : undefined,
     },
   };
 }
@@ -63,6 +82,13 @@ export default async function ServiceDetailPage({ params }: ServicePageProps) {
     notFound();
   }
 
+  const serviceSchema = buildServiceJsonLd(service, settings);
+  const breadcrumbSchema = buildBreadcrumbJsonLd([
+    { name: "Home", path: "/" },
+    { name: "Solutions & Verticals", path: "/services" },
+    { name: service.title, path: `/services/${slug}` },
+  ]);
+
   const rawWa = settings?.whatsapp || settings?.phone || "918355976842";
   const waDigits = rawWa.replace(/\D/g, "");
   const whatsappPhone = waDigits.length === 10 ? `91${waDigits}` : waDigits;
@@ -72,6 +98,8 @@ export default async function ServiceDetailPage({ params }: ServicePageProps) {
 
   return (
     <main className="detail-shell relative min-h-screen flex flex-col bg-slate-50 dark:bg-[#050b18] text-slate-900 dark:text-slate-100 transition-colors overflow-hidden">
+      <JsonLd data={serviceSchema} />
+      <JsonLd data={breadcrumbSchema} />
       <div className="pointer-events-none absolute inset-0">
         <div className="ambient-orb ambient-orb-red" />
         <div className="ambient-orb ambient-orb-cyan" />
@@ -80,47 +108,47 @@ export default async function ServiceDetailPage({ params }: ServicePageProps) {
       <div className="relative z-10">
         <Navbar settings={settings} navItems={navigation} />
 
-        <article className="flex-1 pt-24 sm:pt-32 pb-16 sm:pb-24">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <article className="flex-1 pt-18 sm:pt-32 pb-12 sm:pb-24">
+          <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
           {/* Breadcrumb Navigation */}
-          <nav aria-label="Breadcrumb" className="mb-6 sm:mb-8 flex items-center gap-2 text-xs font-semibold text-slate-500 dark:text-slate-400 overflow-x-auto no-scrollbar whitespace-nowrap">
+          <nav aria-label="Breadcrumb" className="mb-4 sm:mb-8 flex items-center gap-1.5 sm:gap-2 text-[11px] sm:text-xs font-semibold text-slate-500 dark:text-slate-400 overflow-x-auto no-scrollbar whitespace-nowrap">
             <Link href="/" className="hover:text-red-600 dark:hover:text-red-400 transition-colors">
               Home
             </Link>
-            <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
+            <ChevronRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-slate-400" />
             <Link href="/services" className="hover:text-red-600 dark:hover:text-red-400 transition-colors">
               Solutions &amp; Verticals
             </Link>
-            <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
-            <span className="text-slate-800 dark:text-slate-200 truncate max-w-[200px] sm:max-w-none">
+            <ChevronRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-slate-400" />
+            <span className="text-slate-800 dark:text-slate-200 truncate max-w-[180px] sm:max-w-none">
               {service.title}
             </span>
           </nav>
 
           {/* Hero Header */}
-          <div className="space-y-4 mb-10 animate-fade-in-up">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold tracking-wide uppercase bg-red-600/10 text-red-600 dark:bg-red-500/10 dark:text-red-400 border border-red-500/20">
+          <div className="space-y-2.5 sm:space-y-4 mb-6 sm:mb-10 animate-fade-in-up">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-xs font-bold tracking-wide uppercase bg-red-600/10 text-red-600 dark:bg-red-500/10 dark:text-red-400 border border-red-500/20">
                 <Sparkles className="w-3 h-3 text-red-500" />
                 <span>Engineering Vertical {service.number}</span>
               </span>
-              <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+              <span className="inline-flex items-center gap-1 px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-xs font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                 Turnkey Commissioned
               </span>
             </div>
 
-            <h1 className="text-2xl sm:text-5xl lg:text-6xl font-black text-navy-950 dark:text-white tracking-tight leading-[1.15]">
+            <h1 className="text-xl sm:text-5xl lg:text-6xl font-black text-navy-950 dark:text-white tracking-tight leading-[1.18] sm:leading-[1.15]">
               {service.title}
             </h1>
 
-            <p className="text-base sm:text-xl font-semibold text-red-600 dark:text-red-400">
+            <p className="text-sm sm:text-xl font-semibold text-red-600 dark:text-red-400">
               {service.tagline}
             </p>
           </div>
 
           {/* Main Hero Showcase Banner */}
-          <div className="detail-hero relative h-56 sm:h-[420px] lg:h-[480px] w-full rounded-2xl sm:rounded-[28px] overflow-hidden mb-8 sm:mb-14 border border-slate-200 dark:border-slate-800 group shadow-[0_30px_80px_-25px_rgba(239,68,68,0.3)]">
+          <div className="detail-hero relative h-48 sm:h-[420px] lg:h-[480px] w-full rounded-2xl sm:rounded-[28px] overflow-hidden mb-6 sm:mb-14 border border-slate-200 dark:border-slate-800 group shadow-[0_30px_80px_-25px_rgba(239,68,68,0.3)]">
             <Image
               src={service.image || "/images/automation-hero.jpg"}
               alt={service.title}
@@ -165,16 +193,16 @@ export default async function ServiceDetailPage({ params }: ServicePageProps) {
           </div>
 
           {/* 2-Column Core Architecture Section */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 mb-16">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-10 mb-10 sm:mb-16">
             {/* Left Column: Scope, Capabilities, Standards */}
-            <div className="lg:col-span-8 space-y-10">
+            <div className="lg:col-span-8 space-y-5 sm:space-y-10">
               {/* Executive Overview */}
-              <div className="glass-panel-elevated rounded-2xl sm:rounded-3xl p-5 sm:p-10 border border-slate-200/90 dark:border-navy-800">
-                <h2 className="text-xl sm:text-2xl font-black text-navy-950 dark:text-white mb-4 flex items-center gap-2.5">
-                  <Cpu className="w-6 h-6 text-red-600 dark:text-red-400" />
+              <div className="glass-panel-elevated rounded-2xl sm:rounded-3xl p-4 sm:p-10 border border-slate-200/90 dark:border-navy-800">
+                <h2 className="text-base sm:text-2xl font-black text-navy-950 dark:text-white mb-2.5 sm:mb-4 flex items-center gap-2">
+                  <Cpu className="w-5 h-5 sm:w-6 sm:h-6 text-red-600 dark:text-red-400 shrink-0" />
                   <span>Operational Overview &amp; Technical Scope</span>
                 </h2>
-                <div className="rich-text max-w-none text-slate-600 dark:text-slate-300 text-sm sm:text-base leading-relaxed space-y-4">
+                <div className="rich-text max-w-none text-slate-600 dark:text-slate-300 text-[13px] sm:text-base leading-relaxed space-y-3 sm:space-y-4">
                   <p>{service.description || service.shortDescription}</p>
                   <p>
                     From initial front-end engineering design (FEED) through on-site deployment, loop testing,
@@ -186,25 +214,25 @@ export default async function ServiceDetailPage({ params }: ServicePageProps) {
 
               {/* Engineering Capabilities Grid */}
               {service.capabilities && service.capabilities.length > 0 && (
-                <div className="glass-panel-elevated rounded-3xl p-8 sm:p-10 border border-slate-200/90 dark:border-navy-800">
-                  <div className="flex items-center justify-between mb-6 pb-4 border-b border-slate-200 dark:border-navy-800">
-                    <h2 className="text-xl sm:text-2xl font-black text-navy-950 dark:text-white flex items-center gap-2.5">
-                      <ShieldCheck className="w-6 h-6 text-red-600 dark:text-red-400" />
+                <div className="glass-panel-elevated rounded-2xl sm:rounded-3xl p-4 sm:p-10 border border-slate-200/90 dark:border-navy-800">
+                  <div className="flex items-center justify-between mb-4 sm:mb-6 pb-3 sm:pb-4 border-b border-slate-200 dark:border-navy-800 gap-2">
+                    <h2 className="text-base sm:text-2xl font-black text-navy-950 dark:text-white flex items-center gap-2">
+                      <ShieldCheck className="w-5 h-5 sm:w-6 sm:h-6 text-red-600 dark:text-red-400 shrink-0" />
                       <span>Technical Capabilities &amp; Deliverables</span>
                     </h2>
-                    <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-                      {service.capabilities.length} Verified Modules
+                    <span className="text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-wider shrink-0">
+                      {service.capabilities.length} Modules
                     </span>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-4">
                     {service.capabilities.map((cap, idx) => (
                       <div
                         key={idx}
-                        className="p-4 rounded-2xl bg-white/70 dark:bg-navy-900/60 border border-slate-200/80 dark:border-navy-800 flex items-start gap-3.5 card-hover shadow-sm"
+                        className="p-3 sm:p-4 rounded-xl sm:rounded-2xl bg-white/70 dark:bg-navy-900/60 border border-slate-200/80 dark:border-navy-800 flex items-start gap-2.5 sm:gap-3.5 card-hover shadow-sm"
                       >
-                        <CheckCircle2 className="w-5 h-5 text-emerald-500 dark:text-emerald-400 shrink-0 mt-0.5" />
-                        <span className="text-sm font-semibold text-slate-800 dark:text-slate-200 leading-snug">
+                        <CheckCircle2 className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-500 dark:text-emerald-400 shrink-0 mt-0.5" />
+                        <span className="text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-200 leading-snug">
                           {cap}
                         </span>
                       </div>
@@ -215,9 +243,9 @@ export default async function ServiceDetailPage({ params }: ServicePageProps) {
 
               {/* Applicable Sectors & Environments */}
               {service.targetIndustries && service.targetIndustries.length > 0 && (
-                <div className="glass-panel-elevated rounded-3xl p-8 sm:p-10 border border-slate-200/90 dark:border-navy-800">
-                  <h2 className="text-xl sm:text-2xl font-black text-navy-950 dark:text-white mb-6 flex items-center gap-2.5">
-                    <Building2 className="w-6 h-6 text-red-600 dark:text-red-400" />
+                <div className="glass-panel-elevated rounded-2xl sm:rounded-3xl p-4 sm:p-10 border border-slate-200/90 dark:border-navy-800">
+                  <h2 className="text-base sm:text-2xl font-black text-navy-950 dark:text-white mb-4 sm:mb-6 flex items-center gap-2">
+                    <Building2 className="w-5 h-5 sm:w-6 sm:h-6 text-red-600 dark:text-red-400 shrink-0" />
                     <span>Applicable Industrial Sectors &amp; Environments</span>
                   </h2>
                   <div className="flex flex-wrap gap-2.5">

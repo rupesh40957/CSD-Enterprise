@@ -40,12 +40,22 @@ export const metadata: Metadata = {
   authors: [{ name: "CSD Enterprises" }],
   creator: "CSD Enterprises",
   publisher: "CSD Enterprises",
+  applicationName: "CSD Enterprises",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "CSD Enterprises",
+  },
+  formatDetection: {
+    telephone: false,
+  },
   icons: {
     icon: [
       { url: "/logo/csd-logo.svg", type: "image/svg+xml" },
-      { url: "/logo/csd-favicon.png" },
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
     ],
-    apple: "/logo/csd-favicon.png",
+    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
   },
   openGraph: {
     type: "website",

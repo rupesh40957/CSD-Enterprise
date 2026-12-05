@@ -78,16 +78,16 @@ export default function FloatingWhatsApp({
       {/* Mobile Sticky Bottom Bar (< md) */}
       <MobileActionBar phone={callPhone} whatsappUrl={whatsappUrl} rfqHref={rfqHref} />
 
-      {/* Mobile Compact Back-to-Top Pill lifted above MobileActionBar */}
+      {/* Mobile Compact Back-to-Top Pill lifted above 5-Tab App Bar */}
       {showTop && (
         <button
           type="button"
           onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
           aria-label="Scroll back to top"
           title="Back to top"
-          className="md:hidden fixed bottom-[4.75rem] right-3.5 z-40 w-10 h-10 rounded-full bg-white/95 dark:bg-navy-900/95 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 shadow-lg hover:border-red-500 hover:text-red-600 flex items-center justify-center transition-all active:scale-95 animate-in fade-in"
+          className="md:hidden fixed bottom-[4.85rem] right-3 z-30 w-9 h-9 rounded-full bg-white/95 dark:bg-navy-900/95 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 shadow-lg hover:border-red-500 hover:text-red-600 flex items-center justify-center transition-all active:scale-95 animate-in fade-in"
         >
-          <ArrowUp className="w-4 h-4" />
+          <ArrowUp className="w-3.5 h-3.5" />
         </button>
       )}
 

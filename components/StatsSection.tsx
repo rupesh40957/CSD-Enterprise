@@ -93,20 +93,20 @@ function AnimatedStat({ item, index }: { item: Statistic; index: number }) {
     <ScrollReveal delay={(index % 5 + 1) as 1 | 2 | 3 | 4 | 5} direction="scale">
       <div
         ref={ref}
-        className="h-full p-4 sm:p-5 rounded-2xl glass-panel text-center shadow-sm flex flex-col items-center justify-center hover:border-red-500/40 transition-all duration-300 border-glow"
+        className="h-full p-3 sm:p-5 rounded-xl sm:rounded-2xl glass-panel text-center shadow-sm flex flex-col items-center justify-center hover:border-red-500/40 transition-all duration-300 border-glow app-card-press"
       >
-        <div className="w-10 h-10 rounded-xl bg-red-500/10 dark:bg-red-500/15 border border-red-500/25 flex items-center justify-center text-red-600 dark:text-red-400 mb-3">
-          <Icon className="w-5 h-5" />
+        <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl bg-red-500/10 dark:bg-red-500/15 border border-red-500/25 flex items-center justify-center text-red-600 dark:text-red-400 mb-2 sm:mb-3">
+          <Icon className="w-4 h-4 sm:w-5 sm:h-5" />
         </div>
-        <div className="text-2xl sm:text-3xl font-black text-navy-950 dark:text-white">
+        <div className="text-lg sm:text-3xl font-black text-navy-950 dark:text-white leading-tight">
           {prefix}{visible ? animatedCount : 0}
           <span className="text-red-600 dark:text-red-400">{item.suffix}</span>
         </div>
-        <div className="text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-300 mt-1">
+        <div className="text-[11px] sm:text-sm font-semibold text-slate-700 dark:text-slate-300 mt-0.5 sm:mt-1 leading-snug">
           {item.label}
         </div>
         {item.sublabel && (
-          <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+          <div className="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
             {item.sublabel}
           </div>
         )}
@@ -119,9 +119,9 @@ export default function StatsSection({ statistics }: StatsSectionProps) {
   if (!statistics || statistics.length === 0) return null;
 
   return (
-    <section className="py-8 sm:py-12 bg-white/70 dark:bg-navy-950/80 border-b border-slate-200 dark:border-navy-800/80 backdrop-blur-sm">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-6">
+    <section className="py-5 sm:py-10 lg:py-12 bg-white/70 dark:bg-navy-950/80 border-b border-slate-200 dark:border-navy-800/80 backdrop-blur-sm">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-5 lg:gap-6">
           {statistics.map((item, idx) => {
             const isOddLast = idx === statistics.length - 1 && statistics.length % 2 === 1;
             return (

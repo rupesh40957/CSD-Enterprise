@@ -91,12 +91,12 @@ export default function Footer({ settings, services = [] }: FooterProps) {
 
   return (
     <footer className="bg-slate-100 dark:bg-navy-950 text-slate-700 dark:text-slate-300 border-t border-slate-200 dark:border-navy-800 transition-colors">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 sm:pt-16 pb-24 md:pb-12">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-8 sm:gap-10 pb-10 sm:pb-12 border-b border-slate-200 dark:border-navy-800">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-8 sm:pt-16 pb-24 md:pb-12">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-6 sm:gap-10 pb-8 sm:pb-12 border-b border-slate-200 dark:border-navy-800">
           {/* Col 1: Brand & Summary */}
-          <div className="lg:col-span-4 space-y-4">
-            <Link href="/" className="flex items-center gap-3 group">
-              <div className="w-[50px] h-[34px] sm:w-[56px] sm:h-[36px] rounded-xl overflow-hidden p-1 flex items-center justify-center shrink-0 bg-white dark:bg-slate-900/90 ring-1 ring-slate-200 dark:ring-slate-700/80 shadow-sm">
+          <div className="lg:col-span-4 space-y-3 sm:space-y-4">
+            <Link href="/" className="flex items-center gap-2.5 sm:gap-3 group">
+              <div className="w-[42px] h-[28px] sm:w-[56px] sm:h-[36px] rounded-xl overflow-hidden p-1 flex items-center justify-center shrink-0 bg-white dark:bg-slate-900/90 ring-1 ring-slate-200 dark:ring-slate-700/80 shadow-sm">
                 <Image
                   src={logoSrc}
                   alt={`${companyName} Logo`}
@@ -106,11 +106,11 @@ export default function Footer({ settings, services = [] }: FooterProps) {
                 />
               </div>
               <div className="flex flex-col">
-                <span className="text-xl font-black tracking-tight text-slate-900 dark:text-white">
+                <span className="text-base sm:text-xl font-black tracking-tight text-slate-900 dark:text-white">
                   <span className="text-red-600 dark:text-red-500">CSD</span>{" "}
                   <span className="text-slate-900 dark:text-white">Enterprises</span>
                 </span>
-                <span className="text-[10px] tracking-wider uppercase font-semibold text-slate-500 dark:text-slate-400">
+                <span className="text-[9px] sm:text-[10px] tracking-wider uppercase font-semibold text-slate-500 dark:text-slate-400">
                   {tagline}
                 </span>
               </div>

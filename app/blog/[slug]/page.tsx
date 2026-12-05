@@ -6,7 +6,9 @@ import { Metadata } from "next";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import FloatingWhatsApp from "@/components/FloatingWhatsApp";
+import JsonLd from "@/components/JsonLd";
 import { getBlogPostDetails } from "@/lib/db-helpers";
+import { buildArticleJsonLd, buildBreadcrumbJsonLd } from "@/lib/seo";
 import {
   ArrowRight,
   Calendar,
@@ -42,10 +44,24 @@ export async function generateMetadata({ params }: BlogPageProps): Promise<Metad
   return {
     title,
     description,
+    keywords: [post.category, ...(post.tags || []), companyName].filter(Boolean) as string[],
+    alternates: {
+      canonical: `/blog/${slug}`,
+    },
     openGraph: {
       title,
       description,
+      url: `/blog/${slug}`,
+      type: "article",
+      publishedTime: post.publishedAt ? new Date(post.publishedAt).toISOString() : undefined,
+      authors: post.author ? [post.author] : undefined,
       images: post.coverImage ? [{ url: post.coverImage }] : undefined,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: post.coverImage ? [post.coverImage] : undefined,
     },
   };
 }
@@ -58,38 +74,47 @@ export default async function BlogPostDetailPage({ params }: BlogPageProps) {
     notFound();
   }
 
+  const articleSchema = buildArticleJsonLd(post, settings);
+  const breadcrumbSchema = buildBreadcrumbJsonLd([
+    { name: "Home", path: "/" },
+    { name: "Technical Bulletins", path: "/blog" },
+    { name: post.title, path: `/blog/${slug}` },
+  ]);
+
   return (
     <main className="min-h-screen flex flex-col bg-slate-50 dark:bg-[#050b18] text-slate-900 dark:text-slate-100 transition-colors">
+      <JsonLd data={articleSchema} />
+      <JsonLd data={breadcrumbSchema} />
       <Navbar settings={settings} navItems={navigation} />
 
-      <article className="flex-1 pt-24 sm:pt-32 pb-16 sm:pb-24">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+      <article className="flex-1 pt-18 sm:pt-32 pb-12 sm:pb-24">
+        <div className="max-w-4xl mx-auto px-3 sm:px-6 lg:px-8">
           {/* Breadcrumbs */}
-          <nav aria-label="Breadcrumb" className="mb-6 sm:mb-8 flex items-center gap-2 text-xs font-semibold text-slate-500 dark:text-slate-400 overflow-x-auto no-scrollbar whitespace-nowrap">
+          <nav aria-label="Breadcrumb" className="mb-4 sm:mb-8 flex items-center gap-1.5 sm:gap-2 text-[11px] sm:text-xs font-semibold text-slate-500 dark:text-slate-400 overflow-x-auto no-scrollbar whitespace-nowrap">
             <Link href="/" className="hover:text-red-600 dark:hover:text-red-400 transition-colors">
               Home
             </Link>
-            <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
+            <ChevronRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-slate-400" />
             <Link href="/blog" className="hover:text-red-600 dark:hover:text-red-400 transition-colors">
               Technical Bulletins
             </Link>
-            <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
-            <span className="text-slate-800 dark:text-slate-200 truncate max-w-[200px] sm:max-w-none">
+            <ChevronRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-slate-400" />
+            <span className="text-slate-800 dark:text-slate-200 truncate max-w-[180px] sm:max-w-none">
               {post.title}
             </span>
           </nav>
 
           {/* Header Metadata */}
-          <div className="space-y-4 mb-8">
-            <span className="px-3 py-1 rounded-full text-xs font-bold tracking-wide uppercase bg-red-600/10 text-red-600 dark:bg-red-500/15 dark:text-red-400 border border-red-500/20">
+          <div className="space-y-3 sm:space-y-4 mb-5 sm:mb-8">
+            <span className="px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-xs font-bold tracking-wide uppercase bg-red-600/10 text-red-600 dark:bg-red-500/15 dark:text-red-400 border border-red-500/20">
               {post.category}
             </span>
 
-            <h1 className="text-2xl sm:text-4xl lg:text-5xl font-black text-navy-950 dark:text-white tracking-tight leading-tight">
+            <h1 className="text-xl sm:text-4xl lg:text-5xl font-black text-navy-950 dark:text-white tracking-tight leading-snug sm:leading-tight">
               {post.title}
             </h1>
 
-            <div className="flex flex-wrap items-center gap-4 text-xs text-slate-500 dark:text-slate-400 pt-3 border-y border-slate-200 dark:border-navy-800 py-3.5">
+            <div className="flex flex-wrap items-center gap-3 sm:gap-4 text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 pt-2.5 sm:pt-3 border-y border-slate-200 dark:border-navy-800 py-2.5 sm:py-3.5">
               <div className="flex items-center gap-1.5 font-semibold text-slate-700 dark:text-slate-300">
                 <User className="w-3.5 h-3.5 text-red-600 dark:text-red-400" />
                 <span>{post.author}</span>
@@ -109,7 +134,7 @@ export default async function BlogPostDetailPage({ params }: BlogPageProps) {
           </div>
 
           {/* Cover Image */}
-          <div className="relative h-56 sm:h-96 w-full rounded-2xl sm:rounded-3xl overflow-hidden mb-8 sm:mb-12 shadow-2xl border border-slate-200 dark:border-navy-800">
+          <div className="relative h-48 sm:h-96 w-full rounded-2xl sm:rounded-3xl overflow-hidden mb-5 sm:mb-12 shadow-2xl border border-slate-200 dark:border-navy-800">
             <Image
               src={post.coverImage || "/images/industrial-facility.jpg"}
               alt={post.title}
@@ -120,11 +145,11 @@ export default async function BlogPostDetailPage({ params }: BlogPageProps) {
           </div>
 
           {/* Content Body */}
-          <div className="glass-panel-elevated rounded-2xl sm:rounded-3xl p-5 sm:p-12 border border-slate-200/90 dark:border-navy-800 mb-8 sm:mb-12">
-            <p className="text-base sm:text-xl font-medium text-slate-800 dark:text-slate-200 leading-relaxed mb-5 sm:mb-6 border-b border-slate-200 dark:border-navy-800 pb-5 sm:pb-6">
+          <div className="glass-panel-elevated rounded-2xl sm:rounded-3xl p-4 sm:p-12 border border-slate-200/90 dark:border-navy-800 mb-6 sm:mb-12">
+            <p className="text-sm sm:text-xl font-medium text-slate-800 dark:text-slate-200 leading-relaxed mb-4 sm:mb-6 border-b border-slate-200 dark:border-navy-800 pb-4 sm:pb-6">
               {post.excerpt}
             </p>
-            <div className="rich-text max-w-none text-slate-600 dark:text-slate-300 text-sm sm:text-base leading-relaxed space-y-4 whitespace-pre-line">
+            <div className="rich-text max-w-none text-slate-600 dark:text-slate-300 text-[13px] sm:text-base leading-relaxed space-y-3 sm:space-y-4 whitespace-pre-line">
               {post.content}
             </div>
 

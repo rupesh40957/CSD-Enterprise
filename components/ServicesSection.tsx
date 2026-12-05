@@ -41,6 +41,7 @@ interface ServicesSectionProps {
   services?: Service[];
   settings?: WebsiteSettings | null;
   defaultViewMode?: "spotlight" | "grid";
+  headingAs?: "h1" | "h2";
 }
 
 export interface GranularService {
@@ -94,7 +95,9 @@ export default function ServicesSection({
   services = [],
   settings,
   defaultViewMode = "spotlight",
+  headingAs = "h2",
 }: ServicesSectionProps) {
+  const HeadingTag = headingAs;
   const callDeskPhone = settings?.helpline || settings?.phone || "+91 8355976842";
   const [viewMode, setViewMode] = useState<"spotlight" | "grid">(defaultViewMode);
   const [activeVertical, setActiveVertical] = useState<string>("all");
@@ -206,23 +209,23 @@ export default function ServicesSection({
   return (
     <section
       id="services"
-      className="py-14 sm:py-24 bg-slate-50 dark:bg-navy-950 border-b border-slate-200 dark:border-navy-800/80 transition-colors relative overflow-hidden"
+      className="py-8 sm:py-16 lg:py-24 bg-slate-50 dark:bg-navy-950 border-b border-slate-200 dark:border-navy-800/80 transition-colors relative overflow-hidden"
     >
       <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-96 h-96 bg-red-600/5 dark:bg-red-600/10 rounded-full blur-3xl pointer-events-none" />
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 relative z-10">
         {/* Section Header */}
-        <div className="flex flex-col items-center text-center max-w-3xl mx-auto mb-10">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-bold tracking-wider uppercase bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/20 mb-3.5 shadow-sm">
-            <Sparkles className="w-3.5 h-3.5 text-red-600 dark:text-red-500" />
+        <div className="flex flex-col items-center text-center max-w-3xl mx-auto mb-6 sm:mb-10">
+          <div className="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[10px] sm:text-xs font-bold tracking-wider uppercase bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/20 mb-2.5 sm:mb-3.5 shadow-sm">
+            <Sparkles className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-red-600 dark:text-red-500" />
             <span>Our Services &amp; Specialized Solutions</span>
           </div>
 
-          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black text-navy-950 dark:text-white tracking-tight">
+          <HeadingTag className="text-xl sm:text-3xl lg:text-4xl font-black text-navy-950 dark:text-white tracking-tight leading-snug">
             Integrated Systems for Critical Operations
-          </h2>
+          </HeadingTag>
 
-          <p className="mt-4 text-slate-600 dark:text-slate-300 text-base sm:text-lg leading-relaxed">
+          <p className="mt-2 sm:mt-4 text-slate-600 dark:text-slate-300 text-[13px] sm:text-base lg:text-lg leading-relaxed">
             From V-SAT satellite telemetry and explosion-proof CCTV to solar Automatic Weather Stations,
             metering, and Comprehensive AMC contracts, CSD Enterprises delivers turnkey engineering.
           </p>
@@ -404,13 +407,13 @@ export default function ServicesSection({
                       </span>
                     </div>
 
-                    <h3 className="text-2xl sm:text-3xl font-black text-navy-950 dark:text-white mb-1">
+                    <h3 className="text-lg sm:text-3xl font-black text-navy-950 dark:text-white mb-1 leading-snug">
                       {activeService.title}
                     </h3>
-                    <p className="text-xs sm:text-sm font-semibold uppercase tracking-wider text-red-600 dark:text-red-400 mb-3">
+                    <p className="text-[11px] sm:text-sm font-semibold uppercase tracking-wider text-red-600 dark:text-red-400 mb-2 sm:mb-3">
                       {activeService.subtitle}
                     </p>
-                    <p className="text-slate-600 dark:text-slate-300 text-sm leading-relaxed">
+                    <p className="text-slate-600 dark:text-slate-300 text-xs sm:text-sm leading-relaxed">
                       {activeService.description}
                     </p>
                   </div>
@@ -515,25 +518,25 @@ export default function ServicesSection({
 
         {/* MODE 2: COMPLETE SERVICE MATRIX */}
         {viewMode === "grid" && filteredServices.length > 0 && (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-6">
             {filteredServices.map((service) => {
               const Icon = service.icon;
               return (
                 <div
                   key={service.id}
-                  className="p-6 rounded-2xl glass-panel border border-slate-200 dark:border-navy-800 bg-white/90 dark:bg-navy-900/70 shadow-sm hover:shadow-xl hover:border-red-500/40 transition-all duration-300 card-hover flex flex-col justify-between"
+                  className="p-4 sm:p-6 rounded-2xl glass-panel border border-slate-200 dark:border-navy-800 bg-white/90 dark:bg-navy-900/70 shadow-sm hover:shadow-xl hover:border-red-500/40 transition-all duration-300 card-hover flex flex-col justify-between app-card-press"
                 >
                   <div>
-                    <div className="flex items-center justify-between mb-4">
-                      <div className="w-10 h-10 rounded-xl bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/20 flex items-center justify-center shrink-0">
-                        <Icon className="w-5 h-5" />
+                    <div className="flex items-center justify-between mb-3 sm:mb-4">
+                      <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/20 flex items-center justify-center shrink-0">
+                        <Icon className="w-4 h-4 sm:w-5 sm:h-5" />
                       </div>
                       <span className="text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-slate-100 dark:bg-navy-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-navy-700">
                         {service.verticalTitle}
                       </span>
                     </div>
 
-                    <h3 className="text-base font-bold text-navy-950 dark:text-white mb-1">
+                    <h3 className="text-[15px] sm:text-base font-bold text-navy-950 dark:text-white mb-1 leading-snug">
                       <Link href={`/services/${service.id}`} className="hover:text-red-600 dark:hover:text-red-400 transition-colors">
                         {service.title}
                       </Link>

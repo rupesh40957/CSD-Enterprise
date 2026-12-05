@@ -18,9 +18,14 @@ import { Project } from "@/models/Project";
 
 interface ProjectsShowcaseProps {
   projects?: Project[];
+  headingAs?: "h1" | "h2";
 }
 
-export default function ProjectsShowcase({ projects = [] }: ProjectsShowcaseProps) {
+export default function ProjectsShowcase({
+  projects = [],
+  headingAs = "h2",
+}: ProjectsShowcaseProps) {
+  const HeadingTag = headingAs;
   const [activeCategory, setActiveCategory] = useState<string>("All");
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
 
@@ -62,17 +67,17 @@ export default function ProjectsShowcase({ projects = [] }: ProjectsShowcaseProp
   };
 
   return (
-    <section id="projects" className="py-14 sm:py-24 bg-slate-50 dark:bg-navy-950/60 border-b border-slate-200 dark:border-navy-800/80">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <section id="projects" className="py-8 sm:py-16 lg:py-24 bg-slate-50 dark:bg-navy-950/60 border-b border-slate-200 dark:border-navy-800/80">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
         {/* Section Header */}
-        <div className="flex flex-col items-center text-center max-w-3xl mx-auto mb-8 sm:mb-12">
-          <span className="px-3.5 py-1 rounded-full text-xs font-bold tracking-wider uppercase bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/20 mb-3">
+        <div className="flex flex-col items-center text-center max-w-3xl mx-auto mb-6 sm:mb-12">
+          <span className="px-2.5 sm:px-3.5 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-xs font-bold tracking-wider uppercase bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/20 mb-2 sm:mb-3">
             Landmark Integrations
           </span>
-          <h2 className="text-3xl sm:text-4xl font-extrabold text-navy-950 dark:text-white tracking-tight">
+          <HeadingTag className="text-xl sm:text-3xl lg:text-4xl font-extrabold text-navy-950 dark:text-white tracking-tight leading-snug">
             Delivering Excellence: Featured Projects
-          </h2>
-          <p className="mt-4 text-slate-600 dark:text-slate-300 text-base sm:text-lg leading-relaxed">
+          </HeadingTag>
+          <p className="mt-2 sm:mt-4 text-slate-600 dark:text-slate-300 text-[13px] sm:text-base lg:text-lg leading-relaxed">
             A proven record of mission-critical engineering deployments for national oil corporations,
             telecom pioneers, state law enforcement, and central hydrological agencies.
           </p>
@@ -97,15 +102,15 @@ export default function ProjectsShowcase({ projects = [] }: ProjectsShowcaseProp
         </div>
 
         {/* Projects Grid / Mobile Snap Carousel */}
-        <div className="flex overflow-x-auto snap-x-mandatory no-scrollbar -mx-4 px-4 gap-4 pb-3 md:mx-0 md:px-0 md:grid md:grid-cols-2 lg:grid-cols-3 md:gap-6">
+        <div className="flex overflow-x-auto snap-x-mandatory no-scrollbar -mx-3 px-3 gap-3 pb-2 md:mx-0 md:px-0 md:grid md:grid-cols-2 lg:grid-cols-3 md:gap-6">
           {filteredProjects.map((project) => (
             <div
               key={project.slug || String(project._id)}
-              className="w-[84vw] max-w-[330px] shrink-0 snap-start md:w-auto md:max-w-none glass-panel rounded-2xl overflow-hidden group hover:border-red-500/40 dark:hover:border-red-500/40 transition-all duration-300 shadow-sm flex flex-col justify-between card-hover"
+              className="w-[74vw] max-w-[270px] shrink-0 snap-start md:w-auto md:max-w-none glass-panel rounded-2xl overflow-hidden group hover:border-red-500/40 dark:hover:border-red-500/40 transition-all duration-300 shadow-sm flex flex-col justify-between card-hover app-card-press"
             >
               <div>
                 {/* Project Image */}
-                <div className="relative h-48 w-full bg-navy-950 overflow-hidden">
+                <div className="relative h-36 sm:h-48 w-full bg-navy-950 overflow-hidden">
                   <Image
                     src={project.image || "/images/industrial-facility.jpg"}
                     alt={project.title}
@@ -123,21 +128,21 @@ export default function ProjectsShowcase({ projects = [] }: ProjectsShowcaseProp
                 </div>
 
                 {/* Card Content */}
-                <div className="p-6">
-                  <div className="flex items-center justify-between text-xs font-semibold text-red-600 dark:text-red-400 mb-2 gap-2">
+                <div className="p-3.5 sm:p-5 lg:p-6">
+                  <div className="flex items-center justify-between text-[11px] sm:text-xs font-semibold text-red-600 dark:text-red-400 mb-1.5 sm:mb-2 gap-2">
                     <div className="flex items-center gap-1.5 min-w-0">
-                      <Building2 className="w-3.5 h-3.5 shrink-0" />
+                      <Building2 className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
                       <span className="truncate">{project.client}</span>
                     </div>
                     {project.location && (
-                      <div className="flex items-center gap-1 text-[11px] text-slate-400 shrink-0">
+                      <div className="flex items-center gap-1 text-[10px] sm:text-[11px] text-slate-400 shrink-0">
                         <MapPin className="w-3 h-3" />
                         <span className="line-clamp-1">{project.location}</span>
                       </div>
                     )}
                   </div>
 
-                  <h3 className="text-lg font-bold text-navy-950 dark:text-white mb-2 line-clamp-2 group-hover:text-red-600 dark:group-hover:text-red-400 transition-colors">
+                  <h3 className="text-[15px] sm:text-lg font-bold text-navy-950 dark:text-white mb-1.5 sm:mb-2 line-clamp-2 group-hover:text-red-600 dark:group-hover:text-red-400 transition-colors leading-snug">
                     {project.slug ? (
                       <Link href={`/projects/${project.slug}`}>{project.title}</Link>
                     ) : (
@@ -145,26 +150,26 @@ export default function ProjectsShowcase({ projects = [] }: ProjectsShowcaseProp
                     )}
                   </h3>
 
-                  <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 line-clamp-3 leading-relaxed mb-4">
+                  <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 line-clamp-3 leading-relaxed mb-2 sm:mb-4">
                     {project.shortDescription || project.description}
                   </p>
                 </div>
               </div>
 
               {/* Card Footer Actions */}
-              <div className="px-6 pb-6 pt-0 flex items-center gap-2">
+              <div className="px-3.5 sm:px-5 lg:px-6 pb-3.5 sm:pb-6 pt-0 flex items-center gap-2">
                 <button
                   onClick={() => setSelectedProject(project)}
                   type="button"
-                  className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-xs font-semibold text-slate-800 dark:text-slate-200 bg-slate-100 hover:bg-slate-200 dark:bg-navy-900 dark:hover:bg-navy-800 border border-slate-200 dark:border-navy-700 transition-colors cursor-pointer"
+                  className="flex-1 flex items-center justify-center gap-1.5 py-2 sm:py-2.5 rounded-xl text-[11px] sm:text-xs font-semibold text-slate-800 dark:text-slate-200 bg-slate-100 hover:bg-slate-200 dark:bg-navy-900 dark:hover:bg-navy-800 border border-slate-200 dark:border-navy-700 transition-colors cursor-pointer"
                 >
                   <span>Quick Scope</span>
-                  <ExternalLink className="w-3.5 h-3.5 text-red-500" />
+                  <ExternalLink className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-red-500" />
                 </button>
                 {project.slug && (
                   <Link
                     href={`/projects/${project.slug}`}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold shadow-sm transition-colors"
+                    className="inline-flex items-center gap-1 px-3 sm:px-3.5 py-2 sm:py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-[11px] sm:text-xs font-bold shadow-sm transition-colors"
                     title="Open Full Case Study"
                   >
                     <span>Case Study</span>
@@ -198,8 +203,9 @@ export default function ProjectsShowcase({ projects = [] }: ProjectsShowcaseProp
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-700 rounded-t-3xl sm:rounded-2xl max-w-2xl w-full p-5 sm:p-8 shadow-2xl relative overflow-hidden max-h-[88dvh] overflow-y-auto mobile-sheet-up"
+            className="bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-700 rounded-t-3xl sm:rounded-2xl max-w-2xl w-full p-4 pt-3 sm:p-8 shadow-2xl relative overflow-hidden max-h-[86dvh] overflow-y-auto app-bottom-sheet sm:mobile-sheet-up"
           >
+            <div className="w-10 h-1 rounded-full bg-slate-300 dark:bg-navy-700 mx-auto mb-3 sm:hidden" />
             <button
               onClick={() => setSelectedProject(null)}
               type="button"

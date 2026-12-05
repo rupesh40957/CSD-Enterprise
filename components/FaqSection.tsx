@@ -22,17 +22,17 @@ export default function FaqSection({ faqs = [] }: FaqSectionProps) {
   });
 
   return (
-    <section id="faq" className="py-14 sm:py-24 bg-white dark:bg-navy-950 border-b border-slate-200 dark:border-navy-800/80">
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+    <section id="faq" className="py-8 sm:py-16 lg:py-24 bg-white dark:bg-navy-950 border-b border-slate-200 dark:border-navy-800/80">
+      <div className="max-w-4xl mx-auto px-3 sm:px-6 lg:px-8">
         {/* Section Header */}
-        <div className="flex flex-col items-center text-center mb-8 sm:mb-12">
-          <span className="px-3.5 py-1 rounded-full text-xs font-bold tracking-wider uppercase bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/20 mb-3">
+        <div className="flex flex-col items-center text-center mb-6 sm:mb-12">
+          <span className="px-2.5 sm:px-3.5 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-xs font-bold tracking-wider uppercase bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/20 mb-2 sm:mb-3">
             Got Questions?
           </span>
-          <h2 className="text-3xl sm:text-4xl font-extrabold text-navy-950 dark:text-white tracking-tight">
+          <h2 className="text-xl sm:text-3xl lg:text-4xl font-extrabold text-navy-950 dark:text-white tracking-tight leading-snug">
             Frequently Asked Questions
           </h2>
-          <p className="mt-4 text-slate-600 dark:text-slate-300 text-base leading-relaxed max-w-2xl">
+          <p className="mt-2 sm:mt-4 text-slate-600 dark:text-slate-300 text-[13px] sm:text-base leading-relaxed max-w-2xl">
             Quick answers regarding our engineering capabilities, statutory safety compliance,
             and turnkey procurement processes.
           </p>
@@ -62,13 +62,13 @@ export default function FaqSection({ faqs = [] }: FaqSectionProps) {
         </div>
 
         {/* Accordion */}
-        <div className="space-y-3.5">
+        <div className="space-y-2.5 sm:space-y-3.5">
           {filteredFaqs.map((faq, idx) => {
             const isOpen = openIdx === idx;
             return (
               <div
                 key={faq._id ? String(faq._id) : idx}
-                className={`rounded-2xl border overflow-hidden transition-colors ${
+                className={`rounded-xl sm:rounded-2xl border overflow-hidden transition-colors ${
                   isOpen
                     ? "border-red-500/40 bg-white dark:bg-navy-900/80 shadow-sm"
                     : "border-slate-200 dark:border-navy-800 bg-slate-50/70 dark:bg-navy-900/40"
@@ -78,9 +78,9 @@ export default function FaqSection({ faqs = [] }: FaqSectionProps) {
                   type="button"
                   aria-expanded={isOpen}
                   onClick={() => setOpenIdx(isOpen ? null : idx)}
-                  className="w-full min-h-[56px] p-4 sm:p-6 text-left flex items-center justify-between gap-3 sm:gap-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 cursor-pointer"
+                  className="w-full min-h-[48px] sm:min-h-[56px] p-3.5 sm:p-6 text-left flex items-center justify-between gap-3 sm:gap-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 cursor-pointer"
                 >
-                  <span className="font-bold text-navy-950 dark:text-white text-sm sm:text-base">
+                  <span className="font-bold text-navy-950 dark:text-white text-[13px] sm:text-base leading-snug">
                     {faq.question}
                   </span>
                   <div
@@ -93,7 +93,7 @@ export default function FaqSection({ faqs = [] }: FaqSectionProps) {
                 </button>
 
                 <div className={`accordion-content ${isOpen ? "expanded" : "collapsed"}`}>
-                  <div className="px-5 sm:px-6 pb-5 sm:pb-6 pt-2 text-sm text-slate-600 dark:text-slate-300 leading-relaxed border-t border-slate-200/60 dark:border-navy-800/60">
+                  <div className="px-3.5 sm:px-6 pb-3.5 sm:pb-6 pt-2 text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed border-t border-slate-200/60 dark:border-navy-800/60">
                     {faq.answer}
                   </div>
                 </div>
