@@ -2,7 +2,6 @@
 
 import React, { useState } from "react";
 import {
-  X,
   Building,
   Mail,
   Phone,
@@ -10,10 +9,13 @@ import {
   Layers,
   FileText,
   Trash2,
-  CheckCircle,
+  Copy,
+  MessageCircle,
+  CheckCircle2,
 } from "lucide-react";
 import { Inquiry, InquiryStatus } from "@/models/Inquiry";
 import { formatDate } from "@/lib/utils";
+import { AdminModal, useAdminFeedback } from "./ui";
 
 interface InquiryDetailsProps {
   inquiry: Inquiry;
@@ -28,9 +30,11 @@ export default function InquiryDetails({
   onStatusChange,
   onDelete,
 }: InquiryDetailsProps) {
+  const { toast, confirm } = useAdminFeedback();
   const [currentStatus, setCurrentStatus] = useState<InquiryStatus>(inquiry.status);
   const [updating, setUpdating] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [copiedField, setCopiedField] = useState<"email" | "phone" | null>(null);
 
   const handleStatusUpdate = async (status: InquiryStatus) => {
     setUpdating(true);
@@ -43,7 +47,14 @@ export default function InquiryDetails({
   };
 
   const handleDelete = async () => {
-    if (!confirm("Are you sure you want to permanently delete this inquiry record?")) return;
+    const ok = await confirm({
+      title: "Delete Inquiry Record?",
+      message: `Permanently delete this inquiry from ${inquiry.fullName} (${inquiry.organization})?`,
+      confirmLabel: "Delete Inquiry",
+      variant: "danger",
+    });
+    if (!ok) return;
+
     setDeleting(true);
     try {
       await onDelete(String(inquiry._id));
@@ -53,66 +64,49 @@ export default function InquiryDetails({
     }
   };
 
+  const handleCopy = (field: "email" | "phone", val: string) => {
+    navigator.clipboard.writeText(val);
+    setCopiedField(field);
+    toast.success(`Copied ${field} to clipboard.`);
+    setTimeout(() => setCopiedField(null), 2000);
+  };
+
+  const cleanDigits = inquiry.phone.replace(/\D/g, "");
+  const whatsappHref =
+    cleanDigits.length >= 10
+      ? `https://wa.me/${cleanDigits.length === 10 ? `91${cleanDigits}` : cleanDigits}?text=${encodeURIComponent(
+          `Hello ${inquiry.fullName}, regarding your ${inquiry.solution} inquiry with CSD Enterprises:`
+        )}`
+      : null;
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in">
-      <div className="bg-white dark:bg-navy-900 border border-slate-200 dark:border-cyan-500/30 rounded-2xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl relative overflow-hidden max-h-[90vh] overflow-y-auto">
-        {/* Close Button */}
-        <button
-          onClick={onClose}
-          className="absolute top-4 right-4 p-2 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-navy-800"
-          aria-label="Close modal"
-        >
-          <X className="w-5 h-5" />
-        </button>
-
-        {/* Modal Header */}
-        <div className="flex items-start justify-between gap-4 mb-6 pr-8">
-          <div>
-            <div className="flex items-center gap-2 text-xs font-semibold text-cyan-500 mb-1">
-              <Building className="w-3.5 h-3.5" />
-              <span>{inquiry.organization}</span>
-            </div>
-            <h2 className="text-xl sm:text-2xl font-black text-navy-950 dark:text-white">
-              {inquiry.fullName}
-            </h2>
-            <div className="flex items-center gap-2 text-xs text-slate-400 mt-1">
-              <Calendar className="w-3.5 h-3.5" />
-              <span>Received {formatDate(inquiry.createdAt)}</span>
-            </div>
-          </div>
-        </div>
-
+    <AdminModal
+      title={inquiry.fullName}
+      subtitle={`${inquiry.organization} • Received ${formatDate(inquiry.createdAt)}`}
+      icon={<Building className="w-4 h-4" />}
+      maxWidth="2xl"
+      onClose={onClose}
+    >
+      <div className="p-6 space-y-6">
         {/* Status Control Bar */}
-        <div className="p-4 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-800 mb-6 flex flex-wrap items-center justify-between gap-4">
+        <div className="p-4 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-800 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase">
-              Status:
-            </span>
-            <span
-              className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${
-                currentStatus === "New"
-                  ? "bg-amber-500/20 text-amber-500"
-                  : currentStatus === "Contacted"
-                  ? "bg-blue-500/20 text-blue-500"
-                  : currentStatus === "In Review"
-                  ? "bg-purple-500/20 text-purple-500"
-                  : "bg-emerald-500/20 text-emerald-500"
-              }`}
-            >
-              {currentStatus}
+            <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase flex items-center gap-1.5">
+              <Calendar className="w-3.5 h-3.5" /> Pipeline Stage:
             </span>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
             {(["New", "Contacted", "In Review", "Completed"] as InquiryStatus[]).map((st) => (
               <button
                 key={st}
+                type="button"
                 disabled={updating || currentStatus === st}
                 onClick={() => handleStatusUpdate(st)}
-                className={`px-2.5 py-1 text-xs font-semibold rounded-lg transition-all ${
+                className={`px-3 py-1.5 text-xs font-semibold rounded-xl transition-all ${
                   currentStatus === st
-                    ? "bg-navy-950 text-white dark:bg-cyan-500 dark:text-navy-950"
-                    : "bg-white dark:bg-navy-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-navy-700 hover:bg-slate-100"
+                    ? "bg-red-600 text-white shadow-sm"
+                    : "bg-white dark:bg-navy-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-navy-700 hover:border-red-400"
                 }`}
               >
                 {st}
@@ -122,45 +116,86 @@ export default function InquiryDetails({
         </div>
 
         {/* Contact Info Matrix */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
-          <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-800">
-            <div className="text-[10px] font-bold text-slate-400 uppercase mb-1">Work Email</div>
-            <a
-              href={`mailto:${inquiry.workEmail}`}
-              className="text-sm font-semibold text-cyan-600 dark:text-cyan-400 hover:underline flex items-center gap-1.5"
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="p-4 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-800 flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              <div className="text-[10px] font-bold text-slate-400 uppercase mb-1">Work Email</div>
+              <a
+                href={`mailto:${inquiry.workEmail}?subject=${encodeURIComponent(
+                  `Re: ${inquiry.solution} Inquiry - CSD Enterprises`
+                )}`}
+                className="text-sm font-semibold text-red-600 dark:text-red-400 hover:underline flex items-center gap-1.5 truncate"
+              >
+                <Mail className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">{inquiry.workEmail}</span>
+              </a>
+            </div>
+            <button
+              type="button"
+              onClick={() => handleCopy("email", inquiry.workEmail)}
+              title="Copy email"
+              className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-white dark:hover:bg-navy-900 shrink-0"
             >
-              <Mail className="w-3.5 h-3.5" />
-              <span>{inquiry.workEmail}</span>
-            </a>
+              {copiedField === "email" ? (
+                <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+              ) : (
+                <Copy className="w-4 h-4" />
+              )}
+            </button>
           </div>
 
-          <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-800">
-            <div className="text-[10px] font-bold text-slate-400 uppercase mb-1">Phone Number</div>
-            <a
-              href={`tel:${inquiry.phone}`}
-              className="text-sm font-semibold text-cyan-600 dark:text-cyan-400 hover:underline flex items-center gap-1.5"
-            >
-              <Phone className="w-3.5 h-3.5" />
-              <span>{inquiry.phone}</span>
-            </a>
+          <div className="p-4 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-800 flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              <div className="text-[10px] font-bold text-slate-400 uppercase mb-1">Phone Number</div>
+              <a
+                href={`tel:${inquiry.phone}`}
+                className="text-sm font-semibold text-red-600 dark:text-red-400 hover:underline flex items-center gap-1.5 truncate"
+              >
+                <Phone className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">{inquiry.phone}</span>
+              </a>
+            </div>
+            <div className="flex items-center gap-1 shrink-0">
+              {whatsappHref && (
+                <a
+                  href={whatsappHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="Reply via WhatsApp"
+                  className="p-1.5 rounded-lg text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/40"
+                >
+                  <MessageCircle className="w-4 h-4" />
+                </a>
+              )}
+              <button
+                type="button"
+                onClick={() => handleCopy("phone", inquiry.phone)}
+                title="Copy phone"
+                className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-white dark:hover:bg-navy-900"
+              >
+                {copiedField === "phone" ? (
+                  <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+                ) : (
+                  <Copy className="w-4 h-4" />
+                )}
+              </button>
+            </div>
           </div>
         </div>
 
         {/* Solution Vertical */}
-        <div className="mb-6">
-          <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1 flex items-center gap-1.5">
-            <Layers className="w-3.5 h-3.5 text-cyan-500" />
+        <div>
+          <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5 flex items-center gap-1.5">
+            <Layers className="w-3.5 h-3.5 text-red-500" />
             Solution Vertical Requested
           </h4>
-          <p className="text-sm font-semibold text-navy-950 dark:text-white">
-            {inquiry.solution}
-          </p>
+          <p className="text-sm font-bold text-navy-950 dark:text-white">{inquiry.solution}</p>
         </div>
 
         {/* Project Scope / Message */}
-        <div className="mb-8">
+        <div>
           <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2 flex items-center gap-1.5">
-            <FileText className="w-3.5 h-3.5 text-cyan-500" />
+            <FileText className="w-3.5 h-3.5 text-red-500" />
             Project Scope / Requirements Specification
           </h4>
           <div className="p-4 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-800 text-sm text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-wrap">
@@ -171,15 +206,17 @@ export default function InquiryDetails({
         {/* Footer Actions */}
         <div className="flex items-center justify-between pt-4 border-t border-slate-200 dark:border-navy-800">
           <button
+            type="button"
             onClick={handleDelete}
             disabled={deleting}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors"
+            className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors"
           >
             <Trash2 className="w-4 h-4" />
             <span>{deleting ? "Deleting..." : "Delete Inquiry"}</span>
           </button>
 
           <button
+            type="button"
             onClick={onClose}
             className="px-5 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 bg-slate-100 hover:bg-slate-200 dark:bg-navy-800 dark:hover:bg-navy-700 transition-colors"
           >
@@ -187,6 +224,6 @@ export default function InquiryDetails({
           </button>
         </div>
       </div>
-    </div>
+    </AdminModal>
   );
 }

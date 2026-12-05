@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { ChevronDown, HelpCircle } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { Faq } from "@/models";
 
 interface FaqSectionProps {
@@ -22,11 +22,11 @@ export default function FaqSection({ faqs = [] }: FaqSectionProps) {
   });
 
   return (
-    <section id="faq" className="py-24 bg-white dark:bg-navy-950 border-b border-slate-200 dark:border-navy-800/80">
+    <section id="faq" className="py-14 sm:py-24 bg-white dark:bg-navy-950 border-b border-slate-200 dark:border-navy-800/80">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
-        <div className="flex flex-col items-center text-center mb-14">
-          <span className="px-3.5 py-1 rounded-full text-xs font-semibold tracking-wider uppercase bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border border-cyan-500/20 mb-3">
+        <div className="flex flex-col items-center text-center mb-8 sm:mb-12">
+          <span className="px-3.5 py-1 rounded-full text-xs font-bold tracking-wider uppercase bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/20 mb-3">
             Got Questions?
           </span>
           <h2 className="text-3xl sm:text-4xl font-extrabold text-navy-950 dark:text-white tracking-tight">
@@ -39,19 +39,19 @@ export default function FaqSection({ faqs = [] }: FaqSectionProps) {
 
           {/* Categories */}
           {categories.length > 2 && (
-            <div className="flex flex-wrap items-center justify-center gap-2 mt-6">
+            <div className="w-full flex flex-nowrap overflow-x-auto no-scrollbar sm:flex-wrap items-center justify-start sm:justify-center gap-2 mt-6 pb-1 sm:pb-0">
               {categories.map((cat) => (
                 <button
                   key={cat}
                   onClick={() => {
                     setActiveCategory(cat);
-                    setOpenIdx(null);
+                    setOpenIdx(0);
                   }}
                   type="button"
-                  className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all border ${
+                  className={`min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-all border cursor-pointer ${
                     activeCategory === cat
-                      ? "bg-navy-950 text-white dark:bg-cyan-500 dark:text-navy-950 border-navy-950 dark:border-cyan-400"
-                      : "bg-slate-100 dark:bg-navy-900/60 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-navy-800"
+                      ? "bg-red-600 text-white border-red-600 shadow-sm"
+                      : "bg-slate-100 dark:bg-navy-900/60 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-navy-800 hover:bg-slate-200/70 dark:hover:bg-navy-800"
                   }`}
                 >
                   {cat}
@@ -62,36 +62,41 @@ export default function FaqSection({ faqs = [] }: FaqSectionProps) {
         </div>
 
         {/* Accordion */}
-        <div className="space-y-4">
+        <div className="space-y-3.5">
           {filteredFaqs.map((faq, idx) => {
             const isOpen = openIdx === idx;
             return (
               <div
                 key={faq._id ? String(faq._id) : idx}
-                className="rounded-2xl border border-slate-200 dark:border-navy-800 overflow-hidden bg-slate-50/50 dark:bg-navy-900/50 transition-colors"
+                className={`rounded-2xl border overflow-hidden transition-colors ${
+                  isOpen
+                    ? "border-red-500/40 bg-white dark:bg-navy-900/80 shadow-sm"
+                    : "border-slate-200 dark:border-navy-800 bg-slate-50/70 dark:bg-navy-900/40"
+                }`}
               >
                 <button
                   type="button"
+                  aria-expanded={isOpen}
                   onClick={() => setOpenIdx(isOpen ? null : idx)}
-                  className="w-full p-6 text-left flex items-center justify-between gap-4 focus:outline-none"
+                  className="w-full min-h-[56px] p-4 sm:p-6 text-left flex items-center justify-between gap-3 sm:gap-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 cursor-pointer"
                 >
-                  <span className="font-bold text-navy-950 dark:text-white text-base">
+                  <span className="font-bold text-navy-950 dark:text-white text-sm sm:text-base">
                     {faq.question}
                   </span>
                   <div
-                    className={`p-1 rounded-lg bg-slate-200 dark:bg-navy-800 text-slate-600 dark:text-slate-300 shrink-0 transition-transform duration-200 ${
-                      isOpen ? "rotate-180 text-cyan-500" : ""
+                    className={`p-1.5 rounded-lg bg-slate-200/80 dark:bg-navy-800 text-slate-600 dark:text-slate-300 shrink-0 transition-transform duration-200 ${
+                      isOpen ? "rotate-180 bg-red-500/15 text-red-600 dark:text-red-400" : ""
                     }`}
                   >
                     <ChevronDown className="w-4 h-4" />
                   </div>
                 </button>
 
-                {isOpen && (
-                  <div className="px-6 pb-6 pt-1 text-sm text-slate-600 dark:text-slate-300 leading-relaxed border-t border-slate-200/50 dark:border-navy-800/50 animate-in fade-in">
+                <div className={`accordion-content ${isOpen ? "expanded" : "collapsed"}`}>
+                  <div className="px-5 sm:px-6 pb-5 sm:pb-6 pt-2 text-sm text-slate-600 dark:text-slate-300 leading-relaxed border-t border-slate-200/60 dark:border-navy-800/60">
                     {faq.answer}
                   </div>
-                )}
+                </div>
               </div>
             );
           })}

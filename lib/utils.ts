@@ -11,6 +11,17 @@ export function formatDate(date: Date | string | undefined): string {
   }).format(d);
 }
 
+export function formatShortDate(date: Date | string | undefined): string {
+  if (!date) return "—";
+  const d = new Date(date);
+  if (isNaN(d.getTime())) return "—";
+  return new Intl.DateTimeFormat("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  }).format(d);
+}
+
 export function truncateText(text: string, length = 80): string {
   if (!text) return "";
   if (text.length <= length) return text;

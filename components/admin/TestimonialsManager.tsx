@@ -1,18 +1,29 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
-import { Plus, Edit2, Trash2, Save, X, Star, MessageSquare, CheckCircle2, AlertCircle, RefreshCw } from "lucide-react";
+import React, { useState, useEffect, useCallback } from "react";
+import {
+  Plus,
+  Edit2,
+  Trash2,
+  Save,
+  Star,
+  MessageSquare,
+  Loader2,
+  Eye,
+  EyeOff,
+} from "lucide-react";
 import { Testimonial } from "@/models";
+import { AdminPageHeader, AdminModal, AdminEmptyState, useAdminFeedback } from "./ui";
 
 export default function TestimonialsManager() {
+  const { toast, confirm } = useAdminFeedback();
   const [testimonials, setTestimonials] = useState<Testimonial[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [feedback, setFeedback] = useState<{ type: "success" | "error"; message: string } | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
   const [editing, setEditing] = useState<Testimonial | null>(null);
   const [isNew, setIsNew] = useState(false);
 
-  const fetchTestimonials = async () => {
-    setLoading(true);
+  const fetchTestimonials = useCallback(async () => {
     try {
       const res = await fetch("/api/testimonials");
       if (res.ok) {
@@ -20,15 +31,18 @@ export default function TestimonialsManager() {
         setTestimonials(data.testimonials || []);
       }
     } catch {
-      setFeedback({ type: "error", message: "Failed to load testimonials." });
+      toast.error("Failed to load testimonials.");
     } finally {
       setLoading(false);
     }
-  };
+  }, [toast]);
 
   useEffect(() => {
-    fetchTestimonials();
-  }, []);
+    const id = setTimeout(() => {
+      void fetchTestimonials();
+    }, 0);
+    return () => clearTimeout(id);
+  }, [fetchTestimonials]);
 
   const handleOpenNew = () => {
     setEditing({
@@ -48,6 +62,7 @@ export default function TestimonialsManager() {
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editing) return;
+    setSaving(true);
 
     try {
       const method = isNew ? "POST" : "PUT";
@@ -59,269 +74,317 @@ export default function TestimonialsManager() {
 
       const data = await res.json();
       if (res.ok) {
-        setFeedback({ type: "success", message: `Testimonial ${isNew ? "added" : "updated"} successfully!` });
+        toast.success(`Testimonial ${isNew ? "added" : "updated"}!`);
         setEditing(null);
         fetchTestimonials();
       } else {
-        setFeedback({ type: "error", message: data.error || "Save failed." });
+        toast.error(data.error || "Save failed.");
       }
     } catch {
-      setFeedback({ type: "error", message: "Network error while saving." });
+      toast.error("Network error while saving testimonial.");
+    } finally {
+      setSaving(false);
     }
   };
 
-  const handleDelete = async (id?: string) => {
-    if (!id || !confirm("Are you sure you want to delete this testimonial?")) return;
-
+  const handleToggleActive = async (item: Testimonial) => {
     try {
-      const res = await fetch(`/api/testimonials?id=${id}`, { method: "DELETE" });
+      const res = await fetch("/api/testimonials", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...item, isActive: !item.isActive }),
+      });
       if (res.ok) {
-        setFeedback({ type: "success", message: "Testimonial deleted successfully." });
+        toast.success(item.isActive ? "Testimonial hidden." : "Testimonial published.");
         fetchTestimonials();
-      } else {
-        setFeedback({ type: "error", message: "Delete failed." });
       }
     } catch {
-      setFeedback({ type: "error", message: "Network error during delete." });
+      toast.error("Toggle failed.");
+    }
+  };
+
+  const handleDelete = async (item: Testimonial) => {
+    if (!item._id) return;
+    const ok = await confirm({
+      title: "Delete Testimonial?",
+      message: `Remove quote from "${item.name}" (${item.company})?`,
+      confirmLabel: "Delete",
+      variant: "danger",
+    });
+    if (!ok) return;
+
+    try {
+      const res = await fetch(`/api/testimonials?id=${String(item._id)}`, { method: "DELETE" });
+      if (res.ok) {
+        toast.success("Testimonial deleted.");
+        fetchTestimonials();
+      } else {
+        toast.error("Delete failed.");
+      }
+    } catch {
+      toast.error("Network error during delete.");
     }
   };
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-xl font-bold text-navy-950 dark:text-white">
-            Client Testimonials &amp; Reviews
-          </h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            Manage endorsements, corporate quotes, and star ratings from enterprise partners.
-          </p>
-        </div>
+      <AdminPageHeader
+        title="Client Testimonials & Reviews"
+        subtitle="Manage verified quotes from engineering leads, plant heads, and enterprise procurement partners."
+        count={testimonials.length}
+        countLabel="reviews"
+        liveHref="/#testimonials"
+        onRefresh={() => {
+          setLoading(true);
+          void fetchTestimonials();
+        }}
+        refreshing={loading}
+        primaryAction={{
+          label: "Add Testimonial",
+          icon: <Plus className="w-4 h-4" />,
+          onClick: handleOpenNew,
+        }}
+      />
 
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={fetchTestimonials}
-            disabled={loading}
-            className="p-2.5 rounded-xl border border-slate-200 dark:border-navy-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-navy-900"
-          >
-            <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
-          </button>
-          <button
-            type="button"
-            onClick={handleOpenNew}
-            className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold text-navy-950 bg-cyan-400 hover:bg-cyan-300 shadow-sm transition-all"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Add Testimonial</span>
-          </button>
+      {loading ? (
+        <div className="flex justify-center py-14">
+          <Loader2 className="w-8 h-8 text-red-600 animate-spin" />
         </div>
-      </div>
+      ) : testimonials.length === 0 ? (
+        <AdminEmptyState
+          icon={<MessageSquare className="w-6 h-6" />}
+          title="No testimonials published yet"
+          description="Showcase customer endorsements and turnkey SLA satisfaction scores."
+          actionLabel="Add Testimonial"
+          actionIcon={<Plus className="w-4 h-4" />}
+          onAction={handleOpenNew}
+        />
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {testimonials.map((t, idx) => (
+            <div
+              key={t._id ? String(t._id) : idx}
+              className={`bg-white dark:bg-navy-900 rounded-2xl border p-5 flex flex-col justify-between gap-4 transition-all ${
+                t.isActive
+                  ? "border-slate-200 dark:border-navy-800 shadow-sm"
+                  : "border-slate-200/70 dark:border-navy-800/50 opacity-65"
+              }`}
+            >
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-0.5 text-amber-400">
+                    {Array.from({ length: 5 }).map((_, i) => (
+                      <Star
+                        key={i}
+                        className={`w-3.5 h-3.5 ${
+                          i < (t.rating || 5) ? "fill-current" : "text-slate-300 dark:text-slate-700"
+                        }`}
+                      />
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleToggleActive(t)}
+                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                      t.isActive
+                        ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400"
+                        : "bg-slate-100 dark:bg-navy-800 text-slate-500"
+                    }`}
+                  >
+                    {t.isActive ? <Eye className="w-3 h-3" /> : <EyeOff className="w-3 h-3" />}
+                    {t.isActive ? "Active" : "Hidden"}
+                  </button>
+                </div>
 
-      {feedback && (
-        <div
-          className={`p-3.5 rounded-xl text-xs flex items-center gap-2.5 animate-in fade-in ${
-            feedback.type === "success"
-              ? "bg-emerald-500/10 border border-emerald-500/30 text-emerald-700 dark:text-emerald-400"
-              : "bg-rose-500/10 border border-rose-500/30 text-rose-700 dark:text-rose-400"
-          }`}
-        >
-          {feedback.type === "success" ? (
-            <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-500" />
-          ) : (
-            <AlertCircle className="w-4 h-4 shrink-0 text-rose-500" />
-          )}
-          <span>{feedback.message}</span>
+                <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed line-clamp-4 italic">
+                  &ldquo;{t.content}&rdquo;
+                </p>
+
+                {t.projectReference && (
+                  <span className="inline-block px-2 py-0.5 rounded bg-red-50 dark:bg-red-950/40 text-[10px] font-semibold text-red-700 dark:text-red-300">
+                    {t.projectReference}
+                  </span>
+                )}
+              </div>
+
+              <div className="flex items-center justify-between gap-2 pt-3 border-t border-slate-100 dark:border-navy-800">
+                <div className="min-w-0">
+                  <p className="text-sm font-bold text-navy-950 dark:text-white truncate">{t.name}</p>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                    {t.designation}, {t.company}
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditing({ ...t });
+                      setIsNew(false);
+                    }}
+                    className="p-1.5 rounded-lg border border-slate-200 dark:border-navy-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-navy-800"
+                    title="Edit"
+                  >
+                    <Edit2 className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDelete(t)}
+                    className="p-1.5 rounded-lg border border-slate-200 dark:border-navy-700 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40"
+                    title="Delete"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          ))}
         </div>
       )}
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {testimonials.map((item) => (
-          <div
-            key={item._id ? String(item._id) : item.name}
-            className="p-6 rounded-2xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-navy-800 shadow-sm flex flex-col justify-between"
-          >
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-1 text-amber-400">
-                  {Array.from({ length: item.rating || 5 }).map((_, i) => (
-                    <Star key={i} className="w-3.5 h-3.5 fill-amber-400" />
-                  ))}
-                </div>
-                <span className={`text-[10px] font-bold px-2 py-0.5 rounded ${
-                  item.isActive ? "bg-emerald-500/10 text-emerald-500" : "bg-slate-200 dark:bg-navy-800 text-slate-500"
-                }`}>
-                  {item.isActive ? "Active" : "Disabled"}
-                </span>
-              </div>
-
-              <p className="text-xs text-slate-600 dark:text-slate-300 italic line-clamp-4">
-                &ldquo;{item.content}&rdquo;
-              </p>
-
-              <div>
-                <h4 className="font-bold text-sm text-navy-950 dark:text-white">
-                  {item.name}
-                </h4>
-                <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                  {item.designation}, <span className="text-cyan-500">{item.company}</span>
-                </div>
-              </div>
-            </div>
-
-            <div className="pt-4 mt-4 border-t border-slate-200 dark:border-navy-800 flex items-center justify-between">
-              <span className="text-[10px] text-slate-400 font-mono">Order #{item.sortOrder}</span>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEditing(item);
-                    setIsNew(false);
-                  }}
-                  className="p-2 rounded-lg bg-slate-100 dark:bg-navy-800 text-slate-700 dark:text-slate-300 hover:text-cyan-500"
-                >
-                  <Edit2 className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleDelete(item._id ? String(item._id) : undefined)}
-                  className="p-2 rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-500/20"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            </div>
-          </div>
-        ))}
-      </div>
-
       {editing && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-          <div className="bg-white dark:bg-navy-900 border border-slate-200 dark:border-cyan-500/30 rounded-2xl max-w-lg w-full p-6 shadow-2xl relative">
-            <button
-              onClick={() => setEditing(null)}
-              type="button"
-              className="absolute top-4 right-4 p-2 text-slate-400 hover:text-white"
-            >
-              <X className="w-5 h-5" />
-            </button>
-
-            <h3 className="text-lg font-bold text-navy-950 dark:text-white mb-4">
-              {isNew ? "Add Testimonial" : "Edit Testimonial"}
-            </h3>
-
-            <form onSubmit={handleSave} className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                    Client Name *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={editing.name}
-                    onChange={(e) => setEditing({ ...editing, name: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-800 dark:text-white focus:outline-none focus:border-cyan-500"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                    Designation *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={editing.designation}
-                    onChange={(e) => setEditing({ ...editing, designation: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-800 dark:text-white focus:outline-none focus:border-cyan-500"
-                  />
-                </div>
-              </div>
-
+        <AdminModal
+          title={isNew ? "Add Client Testimonial" : `Edit Quote from ${editing.name}`}
+          icon={<MessageSquare className="w-4 h-4" />}
+          maxWidth="xl"
+          onClose={() => setEditing(null)}
+        >
+          <form onSubmit={handleSave} className="p-6 space-y-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Company / Organization *
+                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
+                  Client / Contact Name *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={editing.name}
+                  onChange={(e) => setEditing({ ...editing, name: e.target.value })}
+                  className="w-full px-3.5 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-700 focus:outline-none focus:border-red-500"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
+                  Organization / Company *
                 </label>
                 <input
                   type="text"
                   required
                   value={editing.company}
                   onChange={(e) => setEditing({ ...editing, company: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-800 dark:text-white focus:outline-none focus:border-cyan-500"
+                  className="w-full px-3.5 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-700 focus:outline-none focus:border-red-500"
                 />
               </div>
+            </div>
 
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Testimonial Quote *
+                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
+                  Designation / Title *
                 </label>
-                <textarea
-                  rows={4}
+                <input
+                  type="text"
                   required
-                  value={editing.content}
-                  onChange={(e) => setEditing({ ...editing, content: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-800 dark:text-white focus:outline-none focus:border-cyan-500 resize-none"
+                  value={editing.designation}
+                  onChange={(e) => setEditing({ ...editing, designation: e.target.value })}
+                  placeholder="e.g. Chief Instrumentation Engineer"
+                  className="w-full px-3.5 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-700 focus:outline-none focus:border-red-500"
                 />
               </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                    Rating (1 to 5 Stars)
-                  </label>
-                  <input
-                    type="number"
-                    min={1}
-                    max={5}
-                    value={editing.rating}
-                    onChange={(e) => setEditing({ ...editing, rating: parseInt(e.target.value) || 5 })}
-                    className="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-800 dark:text-white focus:outline-none focus:border-cyan-500"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                    Sort Order
-                  </label>
-                  <input
-                    type="number"
-                    value={editing.sortOrder}
-                    onChange={(e) => setEditing({ ...editing, sortOrder: parseInt(e.target.value) || 0 })}
-                    className="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-800 dark:text-white focus:outline-none focus:border-cyan-500"
-                  />
-                </div>
-              </div>
-
-              <div className="flex items-center pt-2">
-                <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  <input
-                    type="checkbox"
-                    checked={editing.isActive}
-                    onChange={(e) => setEditing({ ...editing, isActive: e.target.checked })}
-                    className="rounded text-cyan-500"
-                  />
-                  <span>Active &amp; Displayed on Home Page</span>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
+                  Project Reference Badge
                 </label>
+                <input
+                  type="text"
+                  value={editing.projectReference || ""}
+                  onChange={(e) =>
+                    setEditing({ ...editing, projectReference: e.target.value })
+                  }
+                  placeholder="e.g. Hazira PLC Modernization"
+                  className="w-full px-3.5 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-700 focus:outline-none focus:border-red-500"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
+                Quote Content *
+              </label>
+              <textarea
+                rows={4}
+                required
+                value={editing.content}
+                onChange={(e) => setEditing({ ...editing, content: e.target.value })}
+                className="w-full px-3.5 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-700 focus:outline-none focus:border-red-500"
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-center">
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
+                  Star Rating
+                </label>
+                <div className="flex items-center gap-1 py-1">
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <button
+                      key={star}
+                      type="button"
+                      onClick={() => setEditing({ ...editing, rating: star })}
+                      className="p-1"
+                    >
+                      <Star
+                        className={`w-5 h-5 ${
+                          star <= editing.rating
+                            ? "text-amber-400 fill-current"
+                            : "text-slate-300 dark:text-slate-700"
+                        }`}
+                      />
+                    </button>
+                  ))}
+                </div>
               </div>
 
-              <div className="flex justify-end gap-2 pt-4 border-t border-slate-200 dark:border-navy-800">
-                <button
-                  type="button"
-                  onClick={() => setEditing(null)}
-                  className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-navy-800"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="flex items-center gap-2 px-5 py-2 rounded-xl text-xs font-bold text-navy-950 bg-cyan-400 hover:bg-cyan-300"
-                >
-                  <Save className="w-4 h-4" />
-                  <span>Save Testimonial</span>
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+              <label className="flex items-center gap-2 text-sm cursor-pointer pt-4">
+                <input
+                  type="checkbox"
+                  checked={editing.featured}
+                  onChange={(e) => setEditing({ ...editing, featured: e.target.checked })}
+                  className="w-4 h-4 rounded accent-red-600"
+                />
+                <span>Featured</span>
+              </label>
+
+              <label className="flex items-center gap-2 text-sm cursor-pointer pt-4">
+                <input
+                  type="checkbox"
+                  checked={editing.isActive}
+                  onChange={(e) => setEditing({ ...editing, isActive: e.target.checked })}
+                  className="w-4 h-4 rounded accent-red-600"
+                />
+                <span>Published</span>
+              </label>
+            </div>
+
+            <div className="flex justify-end gap-2.5 pt-4 border-t border-slate-200 dark:border-navy-800">
+              <button
+                type="button"
+                onClick={() => setEditing(null)}
+                className="px-4 py-2 text-sm font-semibold rounded-xl border border-slate-200 dark:border-navy-700 hover:bg-slate-50 dark:hover:bg-navy-800"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={saving}
+                className="inline-flex items-center gap-2 px-5 py-2 text-sm font-semibold rounded-xl bg-red-600 hover:bg-red-700 text-white disabled:opacity-50"
+              >
+                {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+                <span>Save Testimonial</span>
+              </button>
+            </div>
+          </form>
+        </AdminModal>
       )}
     </div>
   );

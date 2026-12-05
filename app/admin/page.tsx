@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
-import { useRouter } from "next/navigation";
+import React, { Suspense, useState, useEffect, useCallback } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import AdminSidebar, { AdminTab } from "@/components/admin/AdminSidebar";
 import AdminHeader from "@/components/admin/AdminHeader";
+import { AdminCommandPalette } from "@/components/admin/AdminCommandPalette";
 import OverviewStats from "@/components/admin/OverviewStats";
 import InquiryTable from "@/components/admin/InquiryTable";
 import InquiryDetails from "@/components/admin/InquiryDetails";
@@ -26,17 +27,54 @@ import CtaManager from "@/components/admin/CtaManager";
 import NavigationManager from "@/components/admin/NavigationManager";
 import MediaManager from "@/components/admin/MediaManager";
 import ChangePasswordModal from "@/components/admin/ChangePasswordModal";
+import AdminLoading from "@/app/admin/loading";
+import { AdminFeedbackProvider, useAdminFeedback } from "@/components/admin/ui";
 import { Inquiry, InquiryStatus } from "@/models/Inquiry";
 import { Subscriber } from "@/models/Subscriber";
 import { Project } from "@/models/Project";
 
-export default function AdminPage() {
+const VALID_ADMIN_TABS = new Set<AdminTab>([
+  "overview",
+  "sections",
+  "hero",
+  "about",
+  "settings",
+  "navigation",
+  "services",
+  "industries",
+  "projects",
+  "clients",
+  "certifications",
+  "testimonials",
+  "blog",
+  "faqs",
+  "stats",
+  "cta",
+  "media",
+  "inquiries",
+  "subscribers",
+  "health",
+]);
+
+function AdminDashboardInner() {
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState<AdminTab>("overview");
+  const searchParams = useSearchParams();
+  const { toast } = useAdminFeedback();
+
+  const tabParam = searchParams.get("tab") as AdminTab | null;
+  const activeTab: AdminTab = tabParam && VALID_ADMIN_TABS.has(tabParam) ? tabParam : "overview";
+
+  const setActiveTab = useCallback(
+    (tab: AdminTab) => {
+      router.replace(`/admin?tab=${tab}`, { scroll: false });
+    },
+    [router]
+  );
+
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   const [dbConnected, setDbConnected] = useState(true);
 
-  // Admin Session State
   const [adminSession, setAdminSession] = useState<{
     email: string;
     role: string;
@@ -45,7 +83,6 @@ export default function AdminPage() {
   } | null>(null);
   const [passwordModalOpen, setPasswordModalOpen] = useState(false);
 
-  // Stats
   const [counts, setCounts] = useState({
     totalInquiries: 0,
     newInquiries: 0,
@@ -58,7 +95,7 @@ export default function AdminPage() {
 
   // Inquiries State
   const [inquiries, setInquiries] = useState<Inquiry[]>([]);
-  const [inquiriesLoading, setInquiriesLoading] = useState(false);
+  const [inquiriesLoading, setInquiriesLoading] = useState(true);
   const [inquiriesTotal, setInquiriesTotal] = useState(0);
   const [inquiriesPage, setInquiriesPage] = useState(1);
   const [inquiriesTotalPages, setInquiriesTotalPages] = useState(1);
@@ -68,14 +105,25 @@ export default function AdminPage() {
 
   // Subscribers State
   const [subscribers, setSubscribers] = useState<Subscriber[]>([]);
-  const [subscribersLoading, setSubscribersLoading] = useState(false);
+  const [subscribersLoading, setSubscribersLoading] = useState(true);
   const [subscribersSearch, setSubscribersSearch] = useState("");
 
   // Projects State
   const [projects, setProjects] = useState<Project[]>([]);
-  const [projectsLoading, setProjectsLoading] = useState(false);
+  const [projectsLoading, setProjectsLoading] = useState(true);
 
-  // Check Database Health
+  // Global Cmd/Ctrl + K Shortcut for Quick Jump
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setCommandPaletteOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
   const checkHealth = useCallback(async () => {
     try {
       const res = await fetch("/api/health");
@@ -86,9 +134,7 @@ export default function AdminPage() {
     }
   }, []);
 
-  // Fetch Inquiries
   const fetchInquiries = useCallback(async () => {
-    setInquiriesLoading(true);
     try {
       const params = new URLSearchParams({
         page: String(inquiriesPage),
@@ -121,15 +167,13 @@ export default function AdminPage() {
         }
       }
     } catch {
-      // Inquiries error handled
+      // Inquiries error handled silently on background load
     } finally {
       setInquiriesLoading(false);
     }
   }, [inquiriesPage, inquiriesSearch, inquiriesStatusFilter, router]);
 
-  // Fetch Subscribers
   const fetchSubscribers = useCallback(async () => {
-    setSubscribersLoading(true);
     try {
       const params = new URLSearchParams();
       if (subscribersSearch) params.set("search", subscribersSearch);
@@ -141,15 +185,13 @@ export default function AdminPage() {
         setCounts((prev) => ({ ...prev, subscribers: data.total || 0 }));
       }
     } catch {
-      // Subscribers error handled
+      // Subscribers error handled silently
     } finally {
       setSubscribersLoading(false);
     }
   }, [subscribersSearch]);
 
-  // Fetch Projects
   const fetchProjects = useCallback(async () => {
-    setProjectsLoading(true);
     try {
       const res = await fetch("/api/projects");
       if (res.ok) {
@@ -158,13 +200,12 @@ export default function AdminPage() {
         setCounts((prev) => ({ ...prev, projects: data.total || 0 }));
       }
     } catch {
-      // Projects error handled
+      // Projects error handled silently
     } finally {
       setProjectsLoading(false);
     }
   }, []);
 
-  // Check Admin Session & MustChangePassword
   const fetchSession = useCallback(async () => {
     try {
       const res = await fetch("/api/auth/session");
@@ -176,20 +217,21 @@ export default function AdminPage() {
         }
       }
     } catch {
-      // Session fetch error handled
+      // Session fetch error handled silently
     }
   }, []);
 
-  // Initial Load
   useEffect(() => {
-    fetchSession();
-    checkHealth();
-    fetchInquiries();
-    fetchSubscribers();
-    fetchProjects();
+    const id = setTimeout(() => {
+      void fetchSession();
+      void checkHealth();
+      void fetchInquiries();
+      void fetchSubscribers();
+      void fetchProjects();
+    }, 0);
+    return () => clearTimeout(id);
   }, [fetchSession, checkHealth, fetchInquiries, fetchSubscribers, fetchProjects]);
 
-  // Inquiry Status Change
   const handleStatusChange = async (id: string, newStatus: InquiryStatus) => {
     try {
       const res = await fetch(`/api/inquiries/${id}`, {
@@ -198,29 +240,33 @@ export default function AdminPage() {
         body: JSON.stringify({ status: newStatus }),
       });
       if (res.ok) {
+        toast.success(`Inquiry marked as ${newStatus}.`);
         fetchInquiries();
         if (selectedInquiry && String(selectedInquiry._id) === id) {
           setSelectedInquiry((prev) => (prev ? { ...prev, status: newStatus } : null));
         }
+      } else {
+        toast.error("Failed to update inquiry status.");
       }
     } catch {
-      alert("Failed to update status.");
+      toast.error("Network error updating inquiry status.");
     }
   };
 
-  // Inquiry Delete
   const handleDeleteInquiry = async (id: string) => {
     try {
       const res = await fetch(`/api/inquiries/${id}`, { method: "DELETE" });
       if (res.ok) {
+        toast.success("Inquiry deleted.");
         fetchInquiries();
+      } else {
+        toast.error("Failed to delete inquiry.");
       }
     } catch {
-      alert("Failed to delete inquiry.");
+      toast.error("Network error deleting inquiry.");
     }
   };
 
-  // Logout
   const handleLogout = async () => {
     try {
       await fetch("/api/auth/logout", { method: "POST" });
@@ -234,39 +280,39 @@ export default function AdminPage() {
   const getTabTitle = () => {
     switch (activeTab) {
       case "overview":
-        return "Executive Operations Dashboard";
+        return "Operations Overview";
       case "inquiries":
-        return "B2B Leads & Technical Inquiries";
+        return "Customer Inquiries & RFQs";
       case "subscribers":
-        return "Technical Bulletin Subscribers";
+        return "Newsletter Subscribers";
       case "projects":
-        return "Enterprise Project Portfolio";
+        return "Projects & Case Studies";
       case "health":
-        return "Database & Architecture Health";
+        return "System & Storage Status";
       case "sections":
-        return "Home Page Section Order & Visibility";
+        return "Homepage Section Order & Visibility";
       case "hero":
-        return "Hero Carousel Slide Manager";
+        return "Hero Carousel Slides";
       case "about":
-        return "Company Ethos & About Us Section";
+        return "About Section Content";
       case "settings":
-        return "Website Settings & Brand Configuration";
+        return "Website Settings & SEO";
       case "services":
-        return "Services & Engineering Verticals";
+        return "Services & Solutions";
       case "industries":
-        return "Industries & Sector Solutions";
+        return "Industries Served";
       case "clients":
-        return "Client & Partner Ecosystem";
+        return "Clients & Partner Logos";
       case "certifications":
-        return "Quality & Compliance Certifications";
+        return "Certifications & Standards";
       case "testimonials":
-        return "Client Testimonials & Reviews";
+        return "Client Testimonials";
       case "blog":
-        return "Technical Bulletins & Articles";
+        return "Technical Bulletins";
       case "faqs":
         return "Frequently Asked Questions";
       case "stats":
-        return "Company KPI Statistics";
+        return "Key Metrics & Stats";
       case "cta":
         return "Consultation CTA Banner";
       case "media":
@@ -280,7 +326,6 @@ export default function AdminPage() {
 
   return (
     <div className="min-h-screen bg-slate-100 dark:bg-navy-950 text-slate-900 dark:text-slate-100 transition-colors">
-      {/* Fixed Sidebar */}
       <AdminSidebar
         activeTab={activeTab}
         setActiveTab={setActiveTab}
@@ -290,7 +335,6 @@ export default function AdminPage() {
         onLogout={handleLogout}
       />
 
-      {/* Main Content Area */}
       <div className="lg:pl-64 flex flex-col min-h-screen">
         <AdminHeader
           title={getTabTitle()}
@@ -299,9 +343,10 @@ export default function AdminPage() {
           adminEmail={adminSession?.email}
           adminRole={adminSession?.role}
           onOpenPasswordModal={() => setPasswordModalOpen(true)}
+          onOpenCommandPalette={() => setCommandPaletteOpen(true)}
         />
 
-        <main className="flex-1 p-6 sm:p-8 max-w-7xl w-full mx-auto">
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
           {activeTab === "overview" && (
             <OverviewStats
               counts={counts}
@@ -309,6 +354,11 @@ export default function AdminPage() {
               dbConnected={dbConnected}
               onSelectTab={setActiveTab}
               onViewInquiry={setSelectedInquiry}
+              onFilterInquiries={(status) => {
+                setInquiriesStatusFilter(status);
+                setInquiriesPage(1);
+                setActiveTab("inquiries");
+              }}
             />
           )}
 
@@ -320,9 +370,15 @@ export default function AdminPage() {
               page={inquiriesPage}
               totalPages={inquiriesTotalPages}
               search={inquiriesSearch}
-              setSearch={setInquiriesSearch}
+              setSearch={(val) => {
+                setInquiriesSearch(val);
+                setInquiriesPage(1);
+              }}
               statusFilter={inquiriesStatusFilter}
-              setStatusFilter={setInquiriesStatusFilter}
+              setStatusFilter={(val) => {
+                setInquiriesStatusFilter(val);
+                setInquiriesPage(1);
+              }}
               onPageChange={setInquiriesPage}
               onViewInquiry={setSelectedInquiry}
               onStatusChange={handleStatusChange}
@@ -337,6 +393,7 @@ export default function AdminPage() {
               total={counts.subscribers}
               search={subscribersSearch}
               setSearch={setSubscribersSearch}
+              onRefresh={fetchSubscribers}
             />
           )}
 
@@ -379,7 +436,13 @@ export default function AdminPage() {
         </main>
       </div>
 
-      {/* Inquiry Detail Modal */}
+      <AdminCommandPalette
+        open={commandPaletteOpen}
+        onClose={() => setCommandPaletteOpen(false)}
+        onSelectTab={setActiveTab}
+        activeTab={activeTab}
+      />
+
       {selectedInquiry && (
         <InquiryDetails
           inquiry={selectedInquiry}
@@ -389,7 +452,6 @@ export default function AdminPage() {
         />
       )}
 
-      {/* Password Change Modal Window */}
       <ChangePasswordModal
         isOpen={passwordModalOpen}
         isForced={Boolean(adminSession?.mustChangePassword)}
@@ -401,5 +463,15 @@ export default function AdminPage() {
         }}
       />
     </div>
+  );
+}
+
+export default function AdminPage() {
+  return (
+    <AdminFeedbackProvider>
+      <Suspense fallback={<AdminLoading />}>
+        <AdminDashboardInner />
+      </Suspense>
+    </AdminFeedbackProvider>
   );
 }

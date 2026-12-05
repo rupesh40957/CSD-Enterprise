@@ -3,7 +3,8 @@ import { getDatabase } from "@/lib/mongodb";
 import { newsletterSchema } from "@/lib/validation";
 import { verifyAdminRequest } from "@/lib/auth";
 import { checkRateLimit } from "@/lib/utils";
-import { saveLocalSubscriber, getLocalSubscribers } from "@/lib/storage";
+import { ObjectId } from "mongodb";
+import { saveLocalSubscriber, getLocalSubscribers, deleteLocalSubscriber } from "@/lib/storage";
 import { Subscriber } from "@/models/Subscriber";
 
 export const dynamic = "force-dynamic";
@@ -117,5 +118,44 @@ export async function GET(request: NextRequest) {
   } catch (error) {
     console.error("Error fetching subscribers:", error instanceof Error ? error.message : "Unknown error");
     return NextResponse.json({ error: "Failed to fetch subscribers." }, { status: 500 });
+  }
+}
+
+export async function DELETE(request: NextRequest) {
+  const isAdmin = await verifyAdminRequest(request);
+  if (!isAdmin) {
+    return NextResponse.json({ error: "Unauthorized access." }, { status: 401 });
+  }
+
+  try {
+    const { searchParams } = new URL(request.url);
+    const id = searchParams.get("id")?.trim();
+    if (!id) {
+      return NextResponse.json({ error: "Subscriber ID is required." }, { status: 400 });
+    }
+
+    let deleted = false;
+    try {
+      const db = await getDatabase();
+      const col = db.collection<Subscriber>("subscribers");
+      if (ObjectId.isValid(id)) {
+        const res = await col.deleteOne({ _id: new ObjectId(id) });
+        deleted = res.deletedCount > 0;
+      } else {
+        const res = await col.deleteOne({ email: id.toLowerCase() });
+        deleted = res.deletedCount > 0;
+      }
+    } catch {
+      deleted = deleteLocalSubscriber(id);
+    }
+
+    if (!deleted) {
+      deleted = deleteLocalSubscriber(id);
+    }
+
+    return NextResponse.json({ success: true, deleted });
+  } catch (error) {
+    console.error("Error deleting subscriber:", error instanceof Error ? error.message : "Unknown error");
+    return NextResponse.json({ error: "Failed to remove subscriber." }, { status: 500 });
   }
 }

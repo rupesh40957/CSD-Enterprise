@@ -34,7 +34,7 @@
       C 166 84 140 84 108 84
       Z
     "
-    fill="currentColor"
+    fill="url(#csdRedGradient)"
     fill-rule="evenodd"
   />
 </svg>

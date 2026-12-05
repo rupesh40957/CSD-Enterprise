@@ -8,7 +8,6 @@ import Footer from "@/components/Footer";
 import FloatingWhatsApp from "@/components/FloatingWhatsApp";
 import { getServiceDetails } from "@/lib/db-helpers";
 import {
-  ArrowLeft,
   ArrowRight,
   CheckCircle2,
   PhoneCall,
@@ -17,7 +16,6 @@ import {
   ShieldCheck,
   Cpu,
   Layers,
-  Clock,
   Radio,
   ChevronRight,
   MessageSquare,
@@ -59,7 +57,7 @@ export async function generateMetadata({ params }: ServicePageProps): Promise<Me
 
 export default async function ServiceDetailPage({ params }: ServicePageProps) {
   const { slug } = await params;
-  const { service, settings, relatedServices } = await getServiceDetails(slug);
+  const { service, settings, navigation, allServices, relatedServices } = await getServiceDetails(slug);
 
   if (!service) {
     notFound();
@@ -80,17 +78,17 @@ export default async function ServiceDetailPage({ params }: ServicePageProps) {
       </div>
 
       <div className="relative z-10">
-        <Navbar settings={settings} />
+        <Navbar settings={settings} navItems={navigation} />
 
-        <article className="flex-1 pt-28 sm:pt-32 pb-24">
+        <article className="flex-1 pt-24 sm:pt-32 pb-16 sm:pb-24">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           {/* Breadcrumb Navigation */}
-          <nav aria-label="Breadcrumb" className="mb-8 flex items-center gap-2 text-xs font-semibold text-slate-500 dark:text-slate-400">
-            <Link href="/" className="hover:text-red-600 dark:hover:text-cyan-400 transition-colors">
+          <nav aria-label="Breadcrumb" className="mb-6 sm:mb-8 flex items-center gap-2 text-xs font-semibold text-slate-500 dark:text-slate-400 overflow-x-auto no-scrollbar whitespace-nowrap">
+            <Link href="/" className="hover:text-red-600 dark:hover:text-red-400 transition-colors">
               Home
             </Link>
             <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
-            <Link href="/#services" className="hover:text-red-600 dark:hover:text-cyan-400 transition-colors">
+            <Link href="/services" className="hover:text-red-600 dark:hover:text-red-400 transition-colors">
               Solutions &amp; Verticals
             </Link>
             <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
@@ -112,17 +110,17 @@ export default async function ServiceDetailPage({ params }: ServicePageProps) {
               </span>
             </div>
 
-            <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black text-navy-950 dark:text-white tracking-tight leading-[1.15]">
+            <h1 className="text-2xl sm:text-5xl lg:text-6xl font-black text-navy-950 dark:text-white tracking-tight leading-[1.15]">
               {service.title}
             </h1>
 
-            <p className="text-lg sm:text-xl font-semibold text-red-600 dark:text-cyan-400">
+            <p className="text-base sm:text-xl font-semibold text-red-600 dark:text-red-400">
               {service.tagline}
             </p>
           </div>
 
           {/* Main Hero Showcase Banner */}
-          <div className="detail-hero relative h-80 sm:h-[420px] lg:h-[480px] w-full rounded-[28px] overflow-hidden mb-14 border border-slate-200 dark:border-slate-800 group shadow-[0_30px_80px_-25px_rgba(239,68,68,0.3)]">
+          <div className="detail-hero relative h-56 sm:h-[420px] lg:h-[480px] w-full rounded-2xl sm:rounded-[28px] overflow-hidden mb-8 sm:mb-14 border border-slate-200 dark:border-slate-800 group shadow-[0_30px_80px_-25px_rgba(239,68,68,0.3)]">
             <Image
               src={service.image || "/images/automation-hero.jpg"}
               alt={service.title}
@@ -134,18 +132,18 @@ export default async function ServiceDetailPage({ params }: ServicePageProps) {
             <div className="absolute inset-0 bg-gradient-to-t from-[#050b18]/95 via-[#050b18]/45 to-transparent" />
 
             {/* Bottom Overlay Telemetry Badges */}
-            <div className="absolute bottom-6 left-6 right-6 flex flex-wrap items-center justify-between gap-4 text-white">
+            <div className="absolute bottom-4 left-4 right-4 sm:bottom-6 sm:left-6 sm:right-6 flex flex-wrap items-center justify-between gap-4 text-white">
               <div className="space-y-1">
-                <div className="text-xs uppercase tracking-widest text-slate-300 font-semibold">
+                <div className="text-[10px] sm:text-xs uppercase tracking-widest text-slate-300 font-semibold">
                   Industrial Systems Architecture
                 </div>
-                <div className="text-sm sm:text-base font-bold text-white flex items-center gap-2">
-                  <ShieldCheck className="w-5 h-5 text-red-500" />
+                <div className="text-xs sm:text-base font-bold text-white flex items-center gap-2">
+                  <ShieldCheck className="w-4 h-4 sm:w-5 sm:h-5 text-red-500 shrink-0" />
                   <span>Mission-Critical Industrial Standard</span>
                 </div>
               </div>
 
-              <div className="flex items-center gap-3">
+              <div className="hidden sm:flex items-center gap-3">
                 <a
                   href={whatsappUrl}
                   target="_blank"
@@ -156,7 +154,7 @@ export default async function ServiceDetailPage({ params }: ServicePageProps) {
                   <span>WhatsApp Inquiry</span>
                 </a>
                 <Link
-                  href="/#contact"
+                  href={`/?solution=${encodeURIComponent(service.title)}#contact`}
                   className="px-4 py-2 rounded-xl text-xs font-bold bg-red-600 hover:bg-red-500 text-white flex items-center gap-2 transition-transform active:scale-95 shadow-lg shadow-red-900/40"
                 >
                   <PhoneCall className="w-3.5 h-3.5" />
@@ -171,12 +169,12 @@ export default async function ServiceDetailPage({ params }: ServicePageProps) {
             {/* Left Column: Scope, Capabilities, Standards */}
             <div className="lg:col-span-8 space-y-10">
               {/* Executive Overview */}
-              <div className="glass-panel-elevated rounded-3xl p-8 sm:p-10 border border-slate-200/90 dark:border-navy-800">
+              <div className="glass-panel-elevated rounded-2xl sm:rounded-3xl p-5 sm:p-10 border border-slate-200/90 dark:border-navy-800">
                 <h2 className="text-xl sm:text-2xl font-black text-navy-950 dark:text-white mb-4 flex items-center gap-2.5">
-                  <Cpu className="w-6 h-6 text-red-600 dark:text-cyan-400" />
+                  <Cpu className="w-6 h-6 text-red-600 dark:text-red-400" />
                   <span>Operational Overview &amp; Technical Scope</span>
                 </h2>
-                <div className="prose dark:prose-invert max-w-none text-slate-600 dark:text-slate-300 text-sm sm:text-base leading-relaxed space-y-4">
+                <div className="rich-text max-w-none text-slate-600 dark:text-slate-300 text-sm sm:text-base leading-relaxed space-y-4">
                   <p>{service.description || service.shortDescription}</p>
                   <p>
                     From initial front-end engineering design (FEED) through on-site deployment, loop testing,
@@ -191,7 +189,7 @@ export default async function ServiceDetailPage({ params }: ServicePageProps) {
                 <div className="glass-panel-elevated rounded-3xl p-8 sm:p-10 border border-slate-200/90 dark:border-navy-800">
                   <div className="flex items-center justify-between mb-6 pb-4 border-b border-slate-200 dark:border-navy-800">
                     <h2 className="text-xl sm:text-2xl font-black text-navy-950 dark:text-white flex items-center gap-2.5">
-                      <ShieldCheck className="w-6 h-6 text-red-600 dark:text-cyan-400" />
+                      <ShieldCheck className="w-6 h-6 text-red-600 dark:text-red-400" />
                       <span>Technical Capabilities &amp; Deliverables</span>
                     </h2>
                     <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
@@ -219,7 +217,7 @@ export default async function ServiceDetailPage({ params }: ServicePageProps) {
               {service.targetIndustries && service.targetIndustries.length > 0 && (
                 <div className="glass-panel-elevated rounded-3xl p-8 sm:p-10 border border-slate-200/90 dark:border-navy-800">
                   <h2 className="text-xl sm:text-2xl font-black text-navy-950 dark:text-white mb-6 flex items-center gap-2.5">
-                    <Building2 className="w-6 h-6 text-red-600 dark:text-cyan-400" />
+                    <Building2 className="w-6 h-6 text-red-600 dark:text-red-400" />
                     <span>Applicable Industrial Sectors &amp; Environments</span>
                   </h2>
                   <div className="flex flex-wrap gap-2.5">
@@ -262,7 +260,7 @@ export default async function ServiceDetailPage({ params }: ServicePageProps) {
                 {/* Specifications Card */}
                 <div className="glass-panel-elevated rounded-3xl p-6 sm:p-8 border border-slate-200/90 dark:border-navy-800 shadow-xl">
                   <h3 className="text-lg font-black text-navy-950 dark:text-white mb-4 flex items-center gap-2">
-                    <Layers className="w-5 h-5 text-red-600 dark:text-cyan-400" />
+                    <Layers className="w-5 h-5 text-red-600 dark:text-red-400" />
                     <span>Vertical At A Glance</span>
                   </h3>
 
@@ -287,8 +285,8 @@ export default async function ServiceDetailPage({ params }: ServicePageProps) {
 
                   <div className="mt-6 pt-6 border-t border-slate-200 dark:border-navy-800 space-y-3">
                     <Link
-                      href="/#contact"
-                      className="w-full py-3 px-4 rounded-xl text-xs sm:text-sm font-bold text-white bg-red-600 hover:bg-red-700 shadow-lg shadow-red-600/25 flex items-center justify-center gap-2 transition-all btn-press"
+                      href={`/?solution=${encodeURIComponent(service.title)}#contact`}
+                      className="w-full py-3 px-4 rounded-xl text-xs sm:text-sm font-bold text-white bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-700 hover:to-rose-700 shadow-lg shadow-red-600/25 flex items-center justify-center gap-2 transition-all btn-press"
                     >
                       <PhoneCall className="w-4 h-4" />
                       <span>Request Proposal &amp; RFQ</span>
@@ -316,7 +314,7 @@ export default async function ServiceDetailPage({ params }: ServicePageProps) {
                     Send tender documents or RFQs directly to{" "}
                     <a
                       href={`mailto:${settings?.email || "support@csdenterprises.in"}`}
-                      className="text-red-600 dark:text-cyan-400 font-semibold underline underline-offset-2"
+                      className="text-red-600 dark:text-red-400 font-semibold underline underline-offset-2"
                     >
                       {settings?.email || "support@csdenterprises.in"}
                     </a>
@@ -331,7 +329,7 @@ export default async function ServiceDetailPage({ params }: ServicePageProps) {
             <div className="pt-12 border-t border-slate-200 dark:border-navy-800">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
                 <div>
-                  <span className="text-xs font-bold tracking-wider uppercase text-red-600 dark:text-cyan-400">
+                  <span className="text-xs font-bold tracking-wider uppercase text-red-600 dark:text-red-400">
                     Expand Technical Capability
                   </span>
                   <h2 className="text-2xl sm:text-3xl font-black text-navy-950 dark:text-white tracking-tight">
@@ -339,8 +337,8 @@ export default async function ServiceDetailPage({ params }: ServicePageProps) {
                   </h2>
                 </div>
                 <Link
-                  href="/#services"
-                  className="inline-flex items-center gap-1.5 text-xs font-bold text-red-600 dark:text-cyan-400 hover:underline"
+                  href="/services"
+                  className="inline-flex items-center gap-1.5 text-xs font-bold text-red-600 dark:text-red-400 hover:underline"
                 >
                   <span>View All Verticals</span>
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -352,16 +350,16 @@ export default async function ServiceDetailPage({ params }: ServicePageProps) {
                   <Link
                     key={rel.slug || String(rel._id)}
                     href={`/services/${rel.slug}`}
-                    className="glass-panel-elevated rounded-2xl p-6 group hover:border-red-500/40 dark:hover:border-cyan-500/40 transition-all duration-300 card-hover flex flex-col justify-between"
+                    className="glass-panel-elevated rounded-2xl p-6 group hover:border-red-500/40 dark:hover:border-red-500/40 transition-all duration-300 card-hover flex flex-col justify-between"
                   >
                     <div>
                       <div className="flex items-center justify-between mb-4">
                         <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-navy-900 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-navy-800">
                           Vertical {rel.number}
                         </span>
-                        <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-red-600 dark:group-hover:text-cyan-400 transition-colors" />
+                        <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-red-600 dark:group-hover:text-red-400 transition-colors" />
                       </div>
-                      <h3 className="text-base font-bold text-navy-950 dark:text-white mb-2 group-hover:text-red-600 dark:group-hover:text-cyan-400 transition-colors">
+                      <h3 className="text-base font-bold text-navy-950 dark:text-white mb-2 group-hover:text-red-600 dark:group-hover:text-red-400 transition-colors">
                         {rel.title}
                       </h3>
                       <p className="text-xs text-slate-600 dark:text-slate-400 line-clamp-2 leading-relaxed">
@@ -376,8 +374,11 @@ export default async function ServiceDetailPage({ params }: ServicePageProps) {
         </div>
       </article>
 
-      <FloatingWhatsApp settings={settings} />
-      <Footer settings={settings} />
+      <FloatingWhatsApp
+        settings={settings}
+        rfqHref={`/?solution=${encodeURIComponent(service.title)}#contact`}
+      />
+      <Footer settings={settings} services={allServices} navItems={navigation} />
       </div>
     </main>
   );

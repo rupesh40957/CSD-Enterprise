@@ -93,14 +93,14 @@ function AnimatedStat({ item, index }: { item: Statistic; index: number }) {
     <ScrollReveal delay={(index % 5 + 1) as 1 | 2 | 3 | 4 | 5} direction="scale">
       <div
         ref={ref}
-        className="p-5 rounded-2xl glass-panel text-center shadow-sm flex flex-col items-center justify-center hover:border-cyan-500/40 transition-all duration-300 shimmer-border"
+        className="h-full p-4 sm:p-5 rounded-2xl glass-panel text-center shadow-sm flex flex-col items-center justify-center hover:border-red-500/40 transition-all duration-300 border-glow"
       >
-        <div className="w-10 h-10 rounded-xl bg-cyan-500/10 dark:bg-cyan-500/15 border border-cyan-500/25 flex items-center justify-center text-cyan-600 dark:text-cyan-400 mb-3">
+        <div className="w-10 h-10 rounded-xl bg-red-500/10 dark:bg-red-500/15 border border-red-500/25 flex items-center justify-center text-red-600 dark:text-red-400 mb-3">
           <Icon className="w-5 h-5" />
         </div>
-        <div className="text-2xl sm:text-3xl font-extrabold text-navy-950 dark:text-cyan-400">
+        <div className="text-2xl sm:text-3xl font-black text-navy-950 dark:text-white">
           {prefix}{visible ? animatedCount : 0}
-          {item.suffix}
+          <span className="text-red-600 dark:text-red-400">{item.suffix}</span>
         </div>
         <div className="text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-300 mt-1">
           {item.label}
@@ -119,12 +119,17 @@ export default function StatsSection({ statistics }: StatsSectionProps) {
   if (!statistics || statistics.length === 0) return null;
 
   return (
-    <section className="py-12 bg-white/70 dark:bg-navy-950/80 border-b border-slate-200 dark:border-navy-800/80 backdrop-blur-sm">
+    <section className="py-8 sm:py-12 bg-white/70 dark:bg-navy-950/80 border-b border-slate-200 dark:border-navy-800/80 backdrop-blur-sm">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-6">
-          {statistics.map((item, idx) => (
-            <AnimatedStat key={idx} item={item} index={idx} />
-          ))}
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-6">
+          {statistics.map((item, idx) => {
+            const isOddLast = idx === statistics.length - 1 && statistics.length % 2 === 1;
+            return (
+              <div key={idx} className={isOddLast ? "col-span-2 md:col-span-1" : ""}>
+                <AnimatedStat item={item} index={idx} />
+              </div>
+            );
+          })}
         </div>
       </div>
     </section>

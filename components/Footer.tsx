@@ -10,9 +10,9 @@ import {
   Send,
   CheckCircle,
   AlertCircle,
-  ArrowRight,
+  ArrowUp,
+  ChevronDown,
 } from "lucide-react";
-import { useTheme } from "@/context/ThemeContext";
 import { WebsiteSettings, Service, NavigationItem } from "@/models";
 
 interface FooterProps {
@@ -21,23 +21,39 @@ interface FooterProps {
   navItems?: NavigationItem[];
 }
 
-export default function Footer({ settings, services = [], navItems = [] }: FooterProps) {
+const FALLBACK_FOOTER_SERVICES = [
+  { title: "Satellite & V-SAT Communications", href: "/services" },
+  { title: "SCADA Data Transfer & Telemetry", href: "/services" },
+  { title: "CCTV Surveillance & Explosion-Proof", href: "/services" },
+  { title: "Automatic Weather Stations (AWS/AWLR)", href: "/services" },
+  { title: "IT Networks, OFC & LAN Switching", href: "/services" },
+  { title: "Turnkey Comprehensive & Non-Comp AMC", href: "/services" },
+];
+
+export default function Footer({ settings, services = [] }: FooterProps) {
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
   const [message, setMessage] = useState("");
-  const { theme } = useTheme();
+  const [openMobileGroup, setOpenMobileGroup] = useState<"verticals" | "hub" | null>(null);
 
   const logoSrc = settings?.logo && settings.logo !== "/logo/csd-logo.png" ? settings.logo : "/logo/csd-logo.svg";
   const companyName = settings?.companyName || "CSD Enterprises";
   const tagline = settings?.tagline || "Vision of Connectivity";
-  const logoClassName =
-    theme === "dark"
-      ? "object-contain w-full h-full transition-all duration-300 brightness-0 invert"
-      : "object-contain w-full h-full transition-all duration-300";
   const phone = settings?.phone || "+91 8355976842";
   const emailAddr = settings?.email || "support@csdenterprises.in";
   const address = settings?.address || "OM Plaza Commercial Complex, 60, 1st Floor, Nalasopara West, Mumbai - 401203";
   const copyright = settings?.copyrightText || `Copyright © 2019–${new Date().getFullYear()} CSD Enterprises. All Rights Reserved.`;
+
+  const activeServices =
+    services && services.length > 0
+      ? services
+          .filter((s) => s.isActive)
+          .slice(0, 6)
+          .map((s) => ({
+            title: s.title,
+            href: s.slug ? `/services/${s.slug}` : "/services",
+          }))
+      : FALLBACK_FOOTER_SERVICES;
 
   const handleSubscribe = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -69,34 +85,30 @@ export default function Footer({ settings, services = [], navItems = [] }: Foote
     }
   };
 
-  const activeServices = [
-    { title: "Satellite & V-SAT Communications", slug: "#services" },
-    { title: "SCADA Data Transfer & Telemetry", slug: "#services" },
-    { title: "CCTV Surveillance & Explosion-Proof", slug: "#services" },
-    { title: "Automatic Weather Stations (AWS/AWLR)", slug: "#services" },
-    { title: "IT Networks, OFC & LAN Switching", slug: "#services" },
-    { title: "Turnkey Comprehensive & Non-Comp AMC", slug: "#services" },
-  ];
+  const scrollToTop = () => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
 
   return (
     <footer className="bg-slate-100 dark:bg-navy-950 text-slate-700 dark:text-slate-300 border-t border-slate-200 dark:border-navy-800 transition-colors">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 pb-12">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10 pb-12 border-b border-slate-200 dark:border-navy-800">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 sm:pt-16 pb-24 md:pb-12">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-8 sm:gap-10 pb-10 sm:pb-12 border-b border-slate-200 dark:border-navy-800">
           {/* Col 1: Brand & Summary */}
           <div className="lg:col-span-4 space-y-4">
-            <Link href="#hero" className="flex items-center gap-3 group">
-              <div className="w-[50px] h-[32px] sm:w-[56px] sm:h-[36px] rounded-xl overflow-hidden p-1 flex items-center justify-center shrink-0 bg-slate-200/80 dark:bg-slate-800/60 ring-1 ring-slate-300/80 dark:ring-slate-700/80 shadow-sm">
+            <Link href="/" className="flex items-center gap-3 group">
+              <div className="w-[50px] h-[34px] sm:w-[56px] sm:h-[36px] rounded-xl overflow-hidden p-1 flex items-center justify-center shrink-0 bg-white dark:bg-slate-900/90 ring-1 ring-slate-200 dark:ring-slate-700/80 shadow-sm">
                 <Image
                   src={logoSrc}
                   alt={`${companyName} Logo`}
                   width={56}
                   height={36}
-                  className={logoClassName}
+                  className="object-contain w-full h-full"
                 />
               </div>
               <div className="flex flex-col">
                 <span className="text-xl font-black tracking-tight text-slate-900 dark:text-white">
-                  <span className="text-red-600 dark:text-red-400">CSD</span> <span className="text-slate-900 dark:text-white">Enterprises</span>
+                  <span className="text-red-600 dark:text-red-500">CSD</span>{" "}
+                  <span className="text-slate-900 dark:text-white">Enterprises</span>
                 </span>
                 <span className="text-[10px] tracking-wider uppercase font-semibold text-slate-500 dark:text-slate-400">
                   {tagline}
@@ -117,7 +129,7 @@ export default function Footer({ settings, services = [], navItems = [] }: Foote
                   href={settings.facebook}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-navy-900 hover:bg-red-600 hover:text-white dark:hover:bg-red-600 dark:hover:text-white text-slate-600 dark:text-slate-400 border border-slate-200/80 dark:border-navy-800 flex items-center justify-center transition-all duration-200 shadow-sm hover:scale-105 btn-press"
+                  className="w-9 h-9 rounded-xl bg-white dark:bg-navy-900 hover:bg-red-600 hover:text-white dark:hover:bg-red-600 dark:hover:text-white text-slate-600 dark:text-slate-400 border border-slate-200/80 dark:border-navy-800 flex items-center justify-center transition-all duration-200 shadow-sm hover:scale-105 btn-press"
                   aria-label="CSD Enterprises Facebook"
                 >
                   <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
@@ -130,7 +142,7 @@ export default function Footer({ settings, services = [], navItems = [] }: Foote
                   href={settings.twitter}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-navy-900 hover:bg-red-600 hover:text-white dark:hover:bg-red-600 dark:hover:text-white text-slate-600 dark:text-slate-400 border border-slate-200/80 dark:border-navy-800 flex items-center justify-center transition-all duration-200 shadow-sm hover:scale-105 btn-press"
+                  className="w-9 h-9 rounded-xl bg-white dark:bg-navy-900 hover:bg-red-600 hover:text-white dark:hover:bg-red-600 dark:hover:text-white text-slate-600 dark:text-slate-400 border border-slate-200/80 dark:border-navy-800 flex items-center justify-center transition-all duration-200 shadow-sm hover:scale-105 btn-press"
                   aria-label="CSD Enterprises X"
                 >
                   <svg className="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24">
@@ -143,7 +155,7 @@ export default function Footer({ settings, services = [], navItems = [] }: Foote
                   href={settings.linkedin}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-navy-900 hover:bg-red-600 hover:text-white dark:hover:bg-red-600 dark:hover:text-white text-slate-600 dark:text-slate-400 border border-slate-200/80 dark:border-navy-800 flex items-center justify-center transition-all duration-200 shadow-sm hover:scale-105 btn-press"
+                  className="w-9 h-9 rounded-xl bg-white dark:bg-navy-900 hover:bg-red-600 hover:text-white dark:hover:bg-red-600 dark:hover:text-white text-slate-600 dark:text-slate-400 border border-slate-200/80 dark:border-navy-800 flex items-center justify-center transition-all duration-200 shadow-sm hover:scale-105 btn-press"
                   aria-label="CSD Enterprises LinkedIn"
                 >
                   <svg className="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24">
@@ -156,7 +168,7 @@ export default function Footer({ settings, services = [], navItems = [] }: Foote
                   href={settings.instagram}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-navy-900 hover:bg-red-600 hover:text-white dark:hover:bg-red-600 dark:hover:text-white text-slate-600 dark:text-slate-400 border border-slate-200/80 dark:border-navy-800 flex items-center justify-center transition-all duration-200 shadow-sm hover:scale-105 btn-press"
+                  className="w-9 h-9 rounded-xl bg-white dark:bg-navy-900 hover:bg-red-600 hover:text-white dark:hover:bg-red-600 dark:hover:text-white text-slate-600 dark:text-slate-400 border border-slate-200/80 dark:border-navy-800 flex items-center justify-center transition-all duration-200 shadow-sm hover:scale-105 btn-press"
                   aria-label="CSD Enterprises Instagram"
                 >
                   <svg className="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24">
@@ -168,51 +180,99 @@ export default function Footer({ settings, services = [], navItems = [] }: Foote
           </div>
 
           {/* Col 2: Services / Verticals */}
-          <div className="lg:col-span-3 space-y-3">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-navy-950 dark:text-white">
+          <div className="lg:col-span-3 space-y-3 border-t border-slate-200/80 dark:border-navy-800/80 pt-4 md:border-t-0 md:pt-0">
+            <button
+              type="button"
+              onClick={() =>
+                setOpenMobileGroup((prev) => (prev === "verticals" ? null : "verticals"))
+              }
+              aria-expanded={openMobileGroup === "verticals"}
+              className="md:hidden w-full flex items-center justify-between text-xs font-bold uppercase tracking-wider text-navy-950 dark:text-white py-1"
+            >
+              <span>Business Verticals</span>
+              <ChevronDown
+                className={`w-4 h-4 text-slate-400 transition-transform ${
+                  openMobileGroup === "verticals" ? "rotate-180" : ""
+                }`}
+              />
+            </button>
+            <h4 className="hidden md:block text-xs font-bold uppercase tracking-wider text-navy-950 dark:text-white">
               Business Verticals
             </h4>
-            <ul className="space-y-2 text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+            <ul
+              className={`space-y-2.5 text-xs sm:text-sm text-slate-600 dark:text-slate-400 ${
+                openMobileGroup === "verticals" ? "block" : "hidden md:block"
+              }`}
+            >
               {activeServices.map((serv, idx) => (
                 <li key={idx}>
                   <Link
-                    href={serv.slug ? `/services/${serv.slug}` : "#services"}
-                    className="hover:text-cyan-500 transition-colors"
+                    href={serv.href}
+                    className="inline-block py-0.5 hover:text-red-600 dark:hover:text-red-400 transition-colors"
                   >
                     {serv.title}
                   </Link>
                 </li>
               ))}
+              <li className="pt-1">
+                <Link
+                  href="/services"
+                  className="text-xs font-bold text-red-600 dark:text-red-400 hover:underline inline-flex items-center gap-1 py-1"
+                >
+                  View All Services →
+                </Link>
+              </li>
             </ul>
           </div>
 
           {/* Col 3: Quick Links */}
-          <div className="lg:col-span-2 space-y-3">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-navy-950 dark:text-white">
+          <div className="lg:col-span-2 space-y-3 border-t border-slate-200/80 dark:border-navy-800/80 pt-4 md:border-t-0 md:pt-0">
+            <button
+              type="button"
+              onClick={() => setOpenMobileGroup((prev) => (prev === "hub" ? null : "hub"))}
+              aria-expanded={openMobileGroup === "hub"}
+              className="md:hidden w-full flex items-center justify-between text-xs font-bold uppercase tracking-wider text-navy-950 dark:text-white py-1"
+            >
+              <span>Enterprise Hub</span>
+              <ChevronDown
+                className={`w-4 h-4 text-slate-400 transition-transform ${
+                  openMobileGroup === "hub" ? "rotate-180" : ""
+                }`}
+              />
+            </button>
+            <h4 className="hidden md:block text-xs font-bold uppercase tracking-wider text-navy-950 dark:text-white">
               Enterprise Hub
             </h4>
-            <ul className="space-y-2 text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+            <ul
+              className={`space-y-2.5 text-xs sm:text-sm text-slate-600 dark:text-slate-400 ${
+                openMobileGroup === "hub" ? "block" : "hidden md:block"
+              }`}
+            >
               <li>
-                <Link href="#about" className="hover:text-cyan-500 transition-colors">
+                <Link href="/#about" className="inline-block py-0.5 hover:text-red-600 dark:hover:text-red-400 transition-colors">
                   Company Vision &amp; Ethos
                 </Link>
               </li>
               <li>
-                <Link href="#projects" className="hover:text-cyan-500 transition-colors">
-                  Featured Landmark Projects
+                <Link href="/projects" className="inline-block py-0.5 hover:text-red-600 dark:hover:text-red-400 transition-colors">
+                  Projects Directory
                 </Link>
               </li>
               <li>
-                <Link href="#presence" className="hover:text-cyan-500 transition-colors">
+                <Link href="/blog" className="inline-block py-0.5 hover:text-red-600 dark:hover:text-red-400 transition-colors">
+                  Technical Bulletins
+                </Link>
+              </li>
+              <li>
+                <Link href="/#presence" className="inline-block py-0.5 hover:text-red-600 dark:hover:text-red-400 transition-colors">
                   Pan-India Presence
                 </Link>
               </li>
               <li>
-                <Link href="#contact" className="hover:text-cyan-500 transition-colors">
+                <Link href="/#contact" className="inline-block py-0.5 hover:text-red-600 dark:hover:text-red-400 transition-colors">
                   Request RFQ / Proposal
                 </Link>
               </li>
-
             </ul>
           </div>
 
@@ -230,16 +290,17 @@ export default function Footer({ settings, services = [], navItems = [] }: Foote
                 <input
                   type="email"
                   required
+                  aria-label="Business email for newsletter"
                   placeholder="Enter business email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full px-3 py-2 text-xs rounded-xl bg-white dark:bg-navy-900 border border-slate-300 dark:border-navy-700 focus:border-cyan-500 focus:outline-none dark:text-white pr-10"
+                  className="w-full min-h-[44px] px-3.5 py-2.5 text-base sm:text-xs rounded-xl bg-white dark:bg-navy-900 border border-slate-300 dark:border-navy-700 focus:border-red-500 focus:outline-none dark:text-white pr-12"
                 />
                 <button
                   type="submit"
                   disabled={status === "loading"}
                   aria-label="Subscribe to newsletter"
-                  className="absolute right-1.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white font-bold transition-all btn-press shadow-sm shadow-red-600/20"
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 p-2 rounded-lg bg-red-600 hover:bg-red-700 text-white font-bold transition-all btn-press shadow-sm shadow-red-600/20 disabled:opacity-50"
                 >
                   <Send className="w-3.5 h-3.5" />
                 </button>
@@ -247,13 +308,13 @@ export default function Footer({ settings, services = [], navItems = [] }: Foote
 
               {status === "success" && (
                 <div className="text-[11px] text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
-                  <CheckCircle className="w-3 h-3" />
+                  <CheckCircle className="w-3 h-3 shrink-0" />
                   <span>{message}</span>
                 </div>
               )}
               {status === "error" && (
                 <div className="text-[11px] text-rose-600 dark:text-rose-400 flex items-center gap-1">
-                  <AlertCircle className="w-3 h-3" />
+                  <AlertCircle className="w-3 h-3 shrink-0" />
                   <span>{message}</span>
                 </div>
               )}
@@ -261,19 +322,19 @@ export default function Footer({ settings, services = [], navItems = [] }: Foote
 
             <div className="pt-2 text-xs text-slate-500 dark:text-slate-400 space-y-1.5">
               <div className="flex items-center gap-2">
-                <Phone className="w-3.5 h-3.5 text-cyan-500 shrink-0" />
-                <a href={`tel:${phone.replace(/\s+/g, '')}`} className="hover:underline">
+                <Phone className="w-3.5 h-3.5 text-red-500 shrink-0" />
+                <a href={`tel:${phone.replace(/\s+/g, "")}`} className="hover:text-red-600 dark:hover:text-red-400 hover:underline">
                   {phone}
                 </a>
               </div>
               <div className="flex items-center gap-2">
-                <Mail className="w-3.5 h-3.5 text-cyan-500 shrink-0" />
-                <a href={`mailto:${emailAddr}`} className="hover:underline">
+                <Mail className="w-3.5 h-3.5 text-red-500 shrink-0" />
+                <a href={`mailto:${emailAddr}`} className="hover:text-red-600 dark:hover:text-red-400 hover:underline">
                   {emailAddr}
                 </a>
               </div>
               <div className="flex items-start gap-2">
-                <MapPin className="w-3.5 h-3.5 text-cyan-500 shrink-0 mt-0.5" />
+                <MapPin className="w-3.5 h-3.5 text-red-500 shrink-0 mt-0.5" />
                 <span>{address}</span>
               </div>
             </div>
@@ -289,18 +350,19 @@ export default function Footer({ settings, services = [], navItems = [] }: Foote
               href="https://www.backcoding.in/"
               target="_blank"
               rel="noopener noreferrer"
-              className="font-bold text-blue-600 dark:text-blue-400 hover:text-blue-500 transition-colors underline underline-offset-4"
+              className="font-bold text-red-600 dark:text-red-400 hover:underline underline-offset-4 transition-colors"
             >
               BackCoding
             </a>
           </div>
-          <div className="flex items-center gap-6">
-
-            <span>•</span>
-            <Link href="#hero" className="hover:text-red-600 dark:hover:text-cyan-400 transition-colors">
-              Back to Top ↑
-            </Link>
-          </div>
+          <button
+            type="button"
+            onClick={scrollToTop}
+            className="inline-flex items-center gap-1.5 font-semibold hover:text-red-600 dark:hover:text-red-400 transition-colors cursor-pointer"
+          >
+            <span>Back to Top</span>
+            <ArrowUp className="w-3.5 h-3.5" />
+          </button>
         </div>
       </div>
     </footer>

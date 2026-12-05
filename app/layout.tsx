@@ -16,6 +16,7 @@ export const viewport: Viewport = {
   ],
   width: "device-width",
   initialScale: 1,
+  viewportFit: "cover",
 };
 
 export const metadata: Metadata = {
@@ -56,10 +57,10 @@ export const metadata: Metadata = {
       "Enterprise systems integration, PLC/DCS, SCADA, explosion-proof CCTV, AWS hydrometrology, and mission-critical IT infrastructure for offshore & onshore clients.",
     images: [
       {
-        url: "/logo/csd-logo.png",
-        width: 800,
-        height: 600,
-        alt: "CSD Enterprises Logo",
+        url: "/images/automation-hero.jpg",
+        width: 1200,
+        height: 630,
+        alt: "CSD Enterprises Industrial Automation & Telemetry",
       },
     ],
   },
@@ -68,7 +69,7 @@ export const metadata: Metadata = {
     title: "CSD Enterprises | Industrial Automation & IT Infrastructure",
     description:
       "Offshore & onshore systems integration, PLC/SCADA, CCTV surveillance, and hydrometrology solutions since 2019.",
-    images: ["/logo/csd-logo.png"],
+    images: ["/images/automation-hero.jpg"],
   },
   robots: {
     index: true,
@@ -101,7 +102,7 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body className="min-h-screen flex flex-col antialiased selection:bg-cyan-500 selection:text-slate-950">
+      <body className="min-h-screen flex flex-col antialiased selection:bg-red-600 selection:text-white">
         <ThemeProvider>{children}</ThemeProvider>
       </body>
     </html>

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { MapPin, Building, ShieldCheck, Phone, CheckCircle2, ArrowRight, Table, LayoutGrid } from "lucide-react";
+import { MapPin, Building, CheckCircle2, ArrowRight, Table, LayoutGrid } from "lucide-react";
 import { WebsiteSettings } from "@/models";
 
 interface PanIndiaPresenceProps {
@@ -34,7 +34,7 @@ const REGIONAL_OFFICES: RegionalOffice[] = [
     srNo: 2,
     region: "Gujarat",
     city: "Ahmedabad",
-    focus: "Petrochemical Refineries, Port Infrastructure & Gas Terminals",
+    focus: "Petrochemical Refineries, Renewable Solar Mega Parks & Port Infrastructure",
   },
   {
     srNo: 3,
@@ -44,36 +44,30 @@ const REGIONAL_OFFICES: RegionalOffice[] = [
   },
   {
     srNo: 4,
-    region: "Gujarat (West Hub)",
-    city: "Ahmedabad",
-    focus: "Renewable Solar Mega Parks & High-Voltage Automation",
-  },
-  {
-    srNo: 5,
     region: "Uttar Pradesh",
     city: "Lucknow",
     focus: "Industrial Automation, Water Resource AWS & Enterprise Networks",
   },
   {
-    srNo: 6,
+    srNo: 5,
     region: "Chhattisgarh",
     city: "Raipur",
     focus: "Statewide 232 Police Station CCTV Surveillance & Industrial Grid",
   },
   {
-    srNo: 7,
+    srNo: 6,
     region: "West Bengal",
     city: "Kolkata",
     focus: "Eastern Regional Ports, River Basin AWLR & OFC Backbones",
   },
   {
-    srNo: 8,
+    srNo: 7,
     region: "Assam",
     city: "Guwahati",
     focus: "North-Eastern Hydrometrology, Microwave Links & Oil Fields",
   },
   {
-    srNo: 9,
+    srNo: 8,
     region: "Odisha",
     city: "Bhubaneswar",
     focus: "Mining Sector CCTV, Coastal Weather Stations & Industrial EPC",
@@ -85,13 +79,13 @@ export default function PanIndiaPresence({ settings }: PanIndiaPresenceProps = {
   const onCallPhone = settings?.helpline || settings?.whatsapp || settings?.phone || "8355976842";
 
   return (
-    <section id="presence" className="py-24 bg-slate-50 dark:bg-navy-950 border-b border-slate-200 dark:border-navy-800/80 overflow-hidden relative">
+    <section id="presence" className="py-14 sm:py-24 bg-slate-50 dark:bg-navy-950 border-b border-slate-200 dark:border-navy-800/80 overflow-hidden relative">
       {/* Background radial glow */}
       <div className="absolute top-1/3 right-10 w-96 h-96 bg-red-600/5 dark:bg-red-600/10 rounded-full blur-3xl pointer-events-none" />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         {/* Section Header */}
-        <div className="flex flex-col items-center text-center max-w-3xl mx-auto mb-14">
+        <div className="flex flex-col items-center text-center max-w-3xl mx-auto mb-10 sm:mb-14">
           <span className="px-3.5 py-1 rounded-full text-xs font-bold tracking-wider uppercase bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/20 mb-3 shadow-sm">
             Pan-India Geographic Footprint
           </span>
@@ -106,75 +100,75 @@ export default function PanIndiaPresence({ settings }: PanIndiaPresenceProps = {
           </p>
 
           {/* View Switcher Toggle */}
-          <div className="mt-8 flex items-center gap-1.5 bg-white dark:bg-navy-900 p-1.5 rounded-2xl border border-slate-200 dark:border-navy-800 shadow-sm">
+          <div className="mt-6 sm:mt-8 w-full sm:w-auto grid grid-cols-2 sm:flex items-center gap-1.5 bg-white dark:bg-navy-900 p-1.5 rounded-2xl border border-slate-200 dark:border-navy-800 shadow-sm">
             <button
               type="button"
               onClick={() => setViewFormat("grid")}
-              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all btn-press ${
+              className={`min-h-[40px] flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 rounded-xl text-xs font-bold transition-all btn-press ${
                 viewFormat === "grid"
                   ? "bg-red-600 text-white shadow-sm shadow-red-600/20"
                   : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
               }`}
             >
-              <LayoutGrid className="w-3.5 h-3.5" />
-              <span>Regional Hub Cards</span>
+              <LayoutGrid className="w-3.5 h-3.5 shrink-0" />
+              <span>Hub Cards</span>
             </button>
             <button
               type="button"
               onClick={() => setViewFormat("table")}
-              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all btn-press ${
+              className={`min-h-[40px] flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 rounded-xl text-xs font-bold transition-all btn-press ${
                 viewFormat === "table"
                   ? "bg-red-600 text-white shadow-sm shadow-red-600/20"
                   : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
               }`}
             >
-              <Table className="w-3.5 h-3.5" />
-              <span>Official Directory Table</span>
+              <Table className="w-3.5 h-3.5 shrink-0" />
+              <span>Directory Table</span>
             </button>
           </div>
         </div>
 
         {/* Stats Row */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-5 mb-14">
-          <div className="p-5 rounded-2xl glass-panel text-center shadow-sm border border-slate-200 dark:border-navy-800 bg-white/80 dark:bg-navy-900/60">
-            <div className="text-3xl sm:text-4xl font-black text-red-600 dark:text-red-400">9+</div>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-5 mb-10 sm:mb-14">
+          <div className="p-4 sm:p-5 rounded-2xl glass-panel text-center shadow-sm border border-slate-200 dark:border-navy-800 bg-white/80 dark:bg-navy-900/60">
+            <div className="text-2xl sm:text-4xl font-black text-red-600 dark:text-red-400">9+</div>
             <div className="text-xs sm:text-sm font-bold text-navy-950 dark:text-white mt-1">
               Key Regions Covered
             </div>
             <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Offshore &amp; Onshore</div>
           </div>
-          <div className="p-5 rounded-2xl glass-panel text-center shadow-sm border border-slate-200 dark:border-navy-800 bg-white/80 dark:bg-navy-900/60">
-            <div className="text-3xl sm:text-4xl font-black text-red-600 dark:text-red-400">Mumbai</div>
+          <div className="p-4 sm:p-5 rounded-2xl glass-panel text-center shadow-sm border border-slate-200 dark:border-navy-800 bg-white/80 dark:bg-navy-900/60">
+            <div className="text-2xl sm:text-4xl font-black text-red-600 dark:text-red-400">Mumbai</div>
             <div className="text-xs sm:text-sm font-bold text-navy-950 dark:text-white mt-1">
-              Corporate Headquarters
+              Corporate HQ
             </div>
-            <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Nalasopara West Central Hub</div>
+            <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Nalasopara West Hub</div>
           </div>
-          <div className="p-5 rounded-2xl glass-panel text-center shadow-sm border border-slate-200 dark:border-navy-800 bg-white/80 dark:bg-navy-900/60">
-            <div className="text-3xl sm:text-4xl font-black text-red-600 dark:text-red-400">24/7</div>
+          <div className="p-4 sm:p-5 rounded-2xl glass-panel text-center shadow-sm border border-slate-200 dark:border-navy-800 bg-white/80 dark:bg-navy-900/60">
+            <div className="text-2xl sm:text-4xl font-black text-red-600 dark:text-red-400">24/7</div>
             <div className="text-xs sm:text-sm font-bold text-navy-950 dark:text-white mt-1">
-              Technical On-Call Support
+              On-Call Support
             </div>
-            <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Call &amp; Msg: {onCallPhone}</div>
+            <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">Call &amp; Msg: {onCallPhone}</div>
           </div>
-          <div className="p-5 rounded-2xl glass-panel text-center shadow-sm border border-slate-200 dark:border-navy-800 bg-white/80 dark:bg-navy-900/60">
-            <div className="text-3xl sm:text-4xl font-black text-red-600 dark:text-red-400">100%</div>
+          <div className="p-4 sm:p-5 rounded-2xl glass-panel text-center shadow-sm border border-slate-200 dark:border-navy-800 bg-white/80 dark:bg-navy-900/60">
+            <div className="text-2xl sm:text-4xl font-black text-red-600 dark:text-red-400">100%</div>
             <div className="text-xs sm:text-sm font-bold text-navy-950 dark:text-white mt-1">
-              Pan-India SLA Execution
+              Pan-India SLA
             </div>
             <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Rapid Field Dispatch</div>
           </div>
         </div>
 
-        {/* View Format 1: Modern Interactive Cards */}
+        {/* View Format 1: Interactive Hub Cards (Snap Scroll on Mobile) */}
         {viewFormat === "grid" && (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          <div className="flex overflow-x-auto snap-x-mandatory no-scrollbar -mx-4 px-4 gap-3.5 pb-3 md:mx-0 md:px-0 md:grid md:grid-cols-2 lg:grid-cols-3 md:gap-5">
             {REGIONAL_OFFICES.map((office) => (
               <div
                 key={`${office.region}-${office.city}-${office.srNo}`}
-                className={`p-6 rounded-2xl transition-all duration-300 border card-hover flex flex-col justify-between ${
+                className={`w-[82vw] max-w-[310px] shrink-0 snap-start md:w-auto md:max-w-none p-5 sm:p-6 rounded-2xl transition-all duration-300 border card-hover flex flex-col justify-between ${
                   office.isHQ
-                    ? "bg-gradient-to-br from-red-600/10 via-rose-500/5 to-transparent border-red-500/40 shadow-lg shadow-red-500/5 col-span-1 md:col-span-2 lg:col-span-1"
+                    ? "bg-gradient-to-br from-red-600/10 via-rose-500/5 to-transparent border-red-500/40 shadow-lg shadow-red-500/5 md:col-span-2 lg:col-span-1"
                     : "bg-white/90 dark:bg-navy-900/70 border-slate-200 dark:border-navy-800 hover:border-red-500/30 shadow-sm"
                 }`}
               >
@@ -213,13 +207,27 @@ export default function PanIndiaPresence({ settings }: PanIndiaPresenceProps = {
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                     Operational &amp; Active
                   </span>
-                  <a
-                    href="#contact"
-                    className="text-xs font-bold text-red-600 dark:text-red-400 hover:underline flex items-center gap-1"
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (typeof window !== "undefined") {
+                        window.dispatchEvent(
+                          new CustomEvent("csd:prefill-rfq", {
+                            detail: { note: `Regional support inquiry for ${office.city} (${office.region})` },
+                          })
+                        );
+                        const contactEl = document.getElementById("contact");
+                        if (contactEl) {
+                          const top = contactEl.getBoundingClientRect().top + window.pageYOffset - 76;
+                          window.scrollTo({ top, behavior: "smooth" });
+                        }
+                      }
+                    }}
+                    className="text-xs font-bold text-red-600 dark:text-red-400 hover:underline flex items-center gap-1 cursor-pointer"
                   >
                     <span>Request Service</span>
                     <ArrowRight className="w-3 h-3" />
-                  </a>
+                  </button>
                 </div>
               </div>
             ))}
@@ -239,11 +247,41 @@ export default function PanIndiaPresence({ settings }: PanIndiaPresenceProps = {
                 </p>
               </div>
               <span className="text-xs font-semibold text-red-600 dark:text-red-400 bg-red-500/10 px-3 py-1 rounded-full border border-red-500/20">
-                10 Strategic Hubs
+                {REGIONAL_OFFICES.length} Strategic Hubs
               </span>
             </div>
 
-            <div className="overflow-x-auto">
+            {/* Mobile & Tablet Stacked Directory List (< lg) */}
+            <div className="lg:hidden divide-y divide-slate-100 dark:divide-navy-800">
+              {REGIONAL_OFFICES.map((off) => (
+                <div
+                  key={off.srNo}
+                  className={`p-4 space-y-1.5 ${off.isHQ ? "bg-red-500/5" : ""}`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="text-[11px] font-mono font-bold text-slate-400 shrink-0">
+                        {off.isHQ ? "HQ" : `#${off.srNo}`}
+                      </span>
+                      <span className="text-sm font-bold text-navy-950 dark:text-white truncate">
+                        {off.region}
+                      </span>
+                      <span className="text-xs font-bold text-red-600 dark:text-red-400 shrink-0">
+                        • {off.city}
+                      </span>
+                    </div>
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 shrink-0">
+                      Active
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                    {off.focus}
+                  </p>
+                </div>
+              ))}
+            </div>
+
+            <div className="hidden lg:block overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs sm:text-sm">
                 <thead>
                   <tr className="border-b border-slate-200 dark:border-navy-800 bg-slate-100/60 dark:bg-navy-950/40 text-slate-700 dark:text-slate-300 font-bold uppercase tracking-wider text-[11px]">

@@ -11,7 +11,11 @@ import {
   AlertCircle,
   FileImage,
   Copy,
+  FolderOpen,
+  Search,
+  Loader2,
 } from "lucide-react";
+import { AdminModal } from "./ui";
 
 export interface ImageUploaderProps {
   value: string;
@@ -24,6 +28,20 @@ export interface ImageUploaderProps {
   className?: string;
   access?: "public" | "private";
 }
+
+interface LibraryItem {
+  url: string;
+  filename: string;
+  alt?: string;
+}
+
+const BUILTIN_ASSETS: LibraryItem[] = [
+  { url: "/images/automation-hero.jpg", filename: "automation-hero.jpg", alt: "Industrial Control Room & SCADA Hero" },
+  { url: "/images/industrial-facility.jpg", filename: "industrial-facility.jpg", alt: "Industrial Manufacturing & BMS Facility" },
+  { url: "/images/network-cabling.jpg", filename: "network-cabling.jpg", alt: "Enterprise Fiber & OT Networking" },
+  { url: "/images/csd-equipment-collage.jpg", filename: "csd-equipment-collage.jpg", alt: "CSD Engineering Hardware Suite" },
+  { url: "/logo/csd-logo.svg", filename: "csd-logo.svg", alt: "CSD Enterprises Official Brand Mark" },
+];
 
 export default function ImageUploader({
   value,
@@ -43,13 +61,42 @@ export default function ImageUploader({
   const [showUrlInput, setShowUrlInput] = useState(false);
   const [manualUrl, setManualUrl] = useState("");
 
+  const [libraryOpen, setLibraryOpen] = useState(false);
+  const [libraryLoading, setLibraryLoading] = useState(false);
+  const [libraryItems, setLibraryItems] = useState<LibraryItem[]>([]);
+  const [librarySearch, setLibrarySearch] = useState("");
+
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  const openLibrary = async () => {
+    setLibraryOpen(true);
+    setLibraryLoading(true);
+    try {
+      const res = await fetch("/api/media");
+      if (res.ok) {
+        const data = await res.json();
+        const uploaded: LibraryItem[] = (data.media || []).map((m: { url: string; filename?: string; alt?: string }) => ({
+          url: m.url,
+          filename: m.filename || m.url.split("/").pop() || "Asset",
+          alt: m.alt || "",
+        }));
+        const seen = new Set(uploaded.map((i) => i.url));
+        const merged = [...uploaded, ...BUILTIN_ASSETS.filter((b) => !seen.has(b.url))];
+        setLibraryItems(merged);
+      } else {
+        setLibraryItems(BUILTIN_ASSETS);
+      }
+    } catch {
+      setLibraryItems(BUILTIN_ASSETS);
+    } finally {
+      setLibraryLoading(false);
+    }
+  };
+
   const handleUploadFile = async (file: File) => {
-    // Validate client-side
     const validTypes = ["image/jpeg", "image/png", "image/webp", "image/svg+xml", "image/gif"];
     if (!validTypes.includes(file.type)) {
-      setError("Please select a valid image file (JPG, PNG, WebP, SVG, GIF)");
+      setError("Please select a valid image file (JPG, PNG, WebP, SVG, GIF).");
       return;
     }
 
@@ -82,7 +129,7 @@ export default function ImageUploader({
       setShowUrlInput(false);
     } catch (err) {
       console.error("Upload error:", err);
-      setError(err instanceof Error ? err.message : "Failed to upload file");
+      setError(err instanceof Error ? err.message : "Failed to upload file.");
     } finally {
       setUploading(false);
       if (fileInputRef.current) {
@@ -132,23 +179,54 @@ export default function ImageUploader({
     }
   };
 
+  const filteredLibrary = libraryItems.filter((item) => {
+    const q = librarySearch.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      item.filename.toLowerCase().includes(q) ||
+      (item.alt && item.alt.toLowerCase().includes(q)) ||
+      item.url.toLowerCase().includes(q)
+    );
+  });
+
+  const aspectClass =
+    aspectRatio === "square"
+      ? "sm:w-32 aspect-square"
+      : aspectRatio === "video"
+      ? "sm:w-52 aspect-video"
+      : aspectRatio === "banner"
+      ? "sm:w-56 aspect-[21/9]"
+      : "sm:w-44";
+
   return (
     <div className={`space-y-1.5 ${className}`}>
-      {/* Label & URL toggle */}
-      <div className="flex items-center justify-between">
-        {label && (
+      {/* Label & Utility Toggles */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        {label ? (
           <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-            {label} {required && <span className="text-rose-500">*</span>}
+            {label} {required && <span className="text-red-500">*</span>}
           </label>
+        ) : (
+          <span />
         )}
-        <button
-          type="button"
-          onClick={() => setShowUrlInput(!showUrlInput)}
-          className="text-[11px] font-medium text-cyan-600 dark:text-cyan-400 hover:underline flex items-center gap-1"
-        >
-          <LinkIcon className="w-3 h-3" />
-          <span>{showUrlInput ? "Back to File Upload" : "Or paste URL"}</span>
-        </button>
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={openLibrary}
+            className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:text-red-600 dark:hover:text-red-400 hover:underline flex items-center gap-1"
+          >
+            <FolderOpen className="w-3 h-3 text-red-600 dark:text-red-400" />
+            <span>Browse Library</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowUrlInput(!showUrlInput)}
+            className="text-[11px] font-medium text-red-600 dark:text-red-400 hover:underline flex items-center gap-1"
+          >
+            <LinkIcon className="w-3 h-3" />
+            <span>{showUrlInput ? "Back to Upload" : "Paste URL"}</span>
+          </button>
+        </div>
       </div>
 
       {/* Manual URL Input drawer */}
@@ -160,12 +238,12 @@ export default function ImageUploader({
               placeholder="https://example.com/image.jpg or /images/..."
               value={manualUrl}
               onChange={(e) => setManualUrl(e.target.value)}
-              className="flex-1 px-3 py-1.5 text-xs rounded-lg bg-white dark:bg-navy-900 border border-slate-300 dark:border-navy-700 focus:outline-none focus:border-cyan-500 dark:text-white"
+              className="flex-1 px-3 py-1.5 text-xs rounded-lg bg-white dark:bg-navy-900 border border-slate-300 dark:border-navy-700 focus:outline-none focus:border-red-500 dark:text-white"
             />
             <button
               type="button"
               onClick={handleApplyManualUrl}
-              className="px-3 py-1.5 text-xs font-semibold text-white bg-cyan-600 hover:bg-cyan-500 rounded-lg"
+              className="px-3 py-1.5 text-xs font-semibold text-white bg-red-600 hover:bg-red-700 rounded-lg"
             >
               Apply
             </button>
@@ -185,19 +263,17 @@ export default function ImageUploader({
       {/* Image Display Card OR Upload Dropzone */}
       {value ? (
         <div className="relative rounded-xl border border-slate-200 dark:border-navy-800 bg-slate-50 dark:bg-navy-950 p-3 flex flex-col sm:flex-row items-center gap-3">
-          {/* Thumbnail preview */}
           <div
-            className={`relative ${previewHeight} w-full sm:w-44 rounded-lg overflow-hidden bg-navy-900 border border-slate-200 dark:border-navy-800 shrink-0 flex items-center justify-center`}
+            className={`relative ${previewHeight} w-full ${aspectClass} rounded-lg overflow-hidden bg-slate-900 border border-slate-200 dark:border-navy-800 shrink-0 flex items-center justify-center`}
           >
             {value.startsWith("/") || value.startsWith("http") ? (
               <Image
                 src={value}
                 alt={label || "Uploaded Image"}
                 fill
-                sizes="(max-width: 640px) 100vw, 200px"
+                sizes="(max-width: 640px) 100vw, 220px"
                 className="object-contain p-1"
                 onError={(e) => {
-                  // Fallback if image fails to render
                   (e.target as HTMLElement).style.display = "none";
                 }}
               />
@@ -206,10 +282,9 @@ export default function ImageUploader({
             )}
           </div>
 
-          {/* Details & Action Buttons */}
           <div className="flex-1 min-w-0 space-y-2 w-full">
             <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded">
+              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded">
                 <CheckCircle2 className="w-3 h-3" /> Image Selected
               </span>
             </div>
@@ -222,26 +297,36 @@ export default function ImageUploader({
                 type="button"
                 onClick={handleCopyUrl}
                 title="Copy URL"
-                className="p-1 hover:text-cyan-500 transition-colors shrink-0"
+                className="p-1 hover:text-red-500 transition-colors shrink-0"
               >
                 <Copy className="w-3.5 h-3.5" />
               </button>
               {copied && <span className="text-[10px] text-emerald-500 font-sans">Copied!</span>}
             </div>
 
-            <div className="flex items-center gap-2 pt-1">
+            <div className="flex flex-wrap items-center gap-2 pt-1">
               <button
                 type="button"
                 disabled={uploading}
                 onClick={() => fileInputRef.current?.click()}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-cyan-600 dark:text-cyan-400 bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/20 rounded-lg transition-colors"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-red-600 dark:text-red-400 bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 rounded-lg transition-colors"
               >
                 {uploading ? (
                   <RefreshCw className="w-3.5 h-3.5 animate-spin" />
                 ) : (
                   <UploadCloud className="w-3.5 h-3.5" />
                 )}
-                <span>Replace Image</span>
+                <span>Upload New</span>
+              </button>
+
+              <button
+                type="button"
+                disabled={uploading}
+                onClick={openLibrary}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-200/70 dark:bg-navy-800 hover:bg-slate-200 dark:hover:bg-navy-700 rounded-lg transition-colors"
+              >
+                <FolderOpen className="w-3.5 h-3.5" />
+                <span>Library</span>
               </button>
 
               <button
@@ -257,7 +342,6 @@ export default function ImageUploader({
           </div>
         </div>
       ) : (
-        /* Upload Drag-and-Drop Area */
         <div
           onDragOver={handleDragOver}
           onDragLeave={handleDragLeave}
@@ -265,20 +349,20 @@ export default function ImageUploader({
           onClick={() => !uploading && fileInputRef.current?.click()}
           className={`cursor-pointer rounded-xl border-2 border-dashed p-6 transition-all duration-200 flex flex-col items-center justify-center text-center ${
             isDragging
-              ? "border-cyan-500 bg-cyan-500/10 scale-[1.01]"
-              : "border-slate-300 dark:border-navy-700 bg-slate-50/70 dark:bg-navy-950/60 hover:bg-slate-100 dark:hover:bg-navy-900 hover:border-cyan-500/50"
+              ? "border-red-500 bg-red-500/10 scale-[1.01]"
+              : "border-slate-300 dark:border-navy-700 bg-slate-50/70 dark:bg-navy-950/60 hover:bg-slate-100 dark:hover:bg-navy-900 hover:border-red-500/50"
           }`}
         >
           {uploading ? (
             <div className="py-2 flex flex-col items-center gap-2">
-              <RefreshCw className="w-8 h-8 text-cyan-500 animate-spin" />
+              <RefreshCw className="w-8 h-8 text-red-500 animate-spin" />
               <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                 Uploading image to server...
               </p>
             </div>
           ) : (
             <div className="flex flex-col items-center gap-2">
-              <div className="w-11 h-11 rounded-full bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 flex items-center justify-center">
+              <div className="w-11 h-11 rounded-full bg-red-500/10 text-red-600 dark:text-red-400 flex items-center justify-center">
                 <UploadCloud className="w-5 h-5" />
               </div>
               <div>
@@ -294,19 +378,94 @@ export default function ImageUploader({
         </div>
       )}
 
-      {/* Helper text */}
       {helperText && <p className="text-[11px] text-slate-400 mt-1">{helperText}</p>}
 
-      {/* Error Message */}
       {error && (
         <div className="p-2.5 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400 text-xs flex items-center gap-2">
           <AlertCircle className="w-4 h-4 shrink-0" />
           <span>{error}</span>
         </div>
       )}
+
+      {/* Asset Picker Modal */}
+      {libraryOpen && (
+        <AdminModal
+          title="Choose From Media Library"
+          subtitle="Select a previously uploaded image or built-in CSD visual asset"
+          icon={<FolderOpen className="w-4 h-4" />}
+          maxWidth="3xl"
+          onClose={() => setLibraryOpen(false)}
+        >
+          <div className="p-5 space-y-4">
+            <div className="relative">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={librarySearch}
+                onChange={(e) => setLibrarySearch(e.target.value)}
+                placeholder="Search filenames or descriptions..."
+                className="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 dark:border-navy-700 bg-slate-50 dark:bg-navy-950 text-sm text-navy-950 dark:text-white focus:outline-none focus:border-red-500"
+              />
+            </div>
+
+            {libraryLoading ? (
+              <div className="py-16 flex items-center justify-center">
+                <Loader2 className="w-6 h-6 animate-spin text-red-600" />
+              </div>
+            ) : filteredLibrary.length === 0 ? (
+              <div className="py-12 text-center text-sm text-slate-500">
+                No images found matching your search.
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 max-h-[55vh] overflow-y-auto pr-1">
+                {filteredLibrary.map((asset) => {
+                  const isCurrent = value === asset.url;
+                  return (
+                    <button
+                      key={asset.url}
+                      type="button"
+                      onClick={() => {
+                        onChange(asset.url);
+                        setLibraryOpen(false);
+                      }}
+                      className={`group text-left rounded-xl border overflow-hidden bg-slate-50 dark:bg-navy-950 transition-all ${
+                        isCurrent
+                          ? "border-red-600 ring-2 ring-red-600/30"
+                          : "border-slate-200 dark:border-navy-800 hover:border-red-400"
+                      }`}
+                    >
+                      <div className="aspect-video relative bg-slate-900 overflow-hidden">
+                        <img
+                          src={asset.url}
+                          alt={asset.alt || asset.filename}
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        />
+                        {isCurrent && (
+                          <span className="absolute top-2 right-2 px-2 py-0.5 rounded bg-red-600 text-white text-[10px] font-bold">
+                            Selected
+                          </span>
+                        )}
+                      </div>
+                      <div className="p-2.5">
+                        <p className="text-xs font-semibold text-navy-950 dark:text-white truncate">
+                          {asset.filename}
+                        </p>
+                        {asset.alt && (
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                            {asset.alt}
+                          </p>
+                        )}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </AdminModal>
+      )}
     </div>
   );
 }
 
-// Named alias so either import { ImageUploader } or import { ImageUpload } works
 export { ImageUploader, ImageUploader as ImageUpload };

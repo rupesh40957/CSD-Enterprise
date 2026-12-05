@@ -123,7 +123,7 @@ export default function DynamicSectionRenderer({ data }: DynamicSectionRendererP
             return <CtaSection key="cta" cta={data.ctaContent} />;
 
           case "contact":
-            return <ContactSection key="contact" settings={data.settings} />;
+            return <ContactSection key="contact" settings={data.settings} services={data.services} />;
 
           default:
             return null;

@@ -82,12 +82,14 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const search = searchParams.get("search")?.trim().toLowerCase() || "";
     const status = searchParams.get("status")?.trim() || "";
+    const format = searchParams.get("format");
     const page = Math.max(1, parseInt(searchParams.get("page") || "1", 10));
-    const limit = Math.min(100, Math.max(1, parseInt(searchParams.get("limit") || "10", 10)));
-    const skip = (page - 1) * limit;
+    const limit = format === "csv" ? 2000 : Math.min(100, Math.max(1, parseInt(searchParams.get("limit") || "10", 10)));
+    const skip = format === "csv" ? 0 : (page - 1) * limit;
 
     let dbInquiries: Inquiry[] = [];
     let totalCount = 0;
+    let allCount = 0;
     let newCount = 0;
     let contactedCount = 0;
     let inReviewCount = 0;
@@ -111,9 +113,10 @@ export async function GET(request: NextRequest) {
         ];
       }
 
-      [dbInquiries, totalCount, newCount, contactedCount, inReviewCount, completedCount] = await Promise.all([
+      [dbInquiries, totalCount, allCount, newCount, contactedCount, inReviewCount, completedCount] = await Promise.all([
         inquiriesCollection.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit).toArray(),
         inquiriesCollection.countDocuments(filter),
+        inquiriesCollection.countDocuments({}),
         inquiriesCollection.countDocuments({ status: "New" }),
         inquiriesCollection.countDocuments({ status: "Contacted" }),
         inquiriesCollection.countDocuments({ status: "In Review" }),
@@ -122,7 +125,8 @@ export async function GET(request: NextRequest) {
     } catch (dbErr) {
       console.warn("Atlas query failed, serving from local buffer:", dbErr instanceof Error ? dbErr.message : "Unknown error");
       // Fallback to local buffer
-      let localItems = getLocalInquiries();
+      const allLocalItems = getLocalInquiries();
+      let localItems = allLocalItems;
       if (status && status !== "All") {
         localItems = localItems.filter((i) => i.status === status);
       }
@@ -132,16 +136,41 @@ export async function GET(request: NextRequest) {
             i.fullName.toLowerCase().includes(search) ||
             i.organization.toLowerCase().includes(search) ||
             i.workEmail.toLowerCase().includes(search) ||
-            i.solution.toLowerCase().includes(search)
+            i.solution.toLowerCase().includes(search) ||
+            (i.phone && i.phone.toLowerCase().includes(search))
         );
       }
 
       totalCount = localItems.length;
-      newCount = localItems.filter((i) => i.status === "New").length;
-      contactedCount = localItems.filter((i) => i.status === "Contacted").length;
-      inReviewCount = localItems.filter((i) => i.status === "In Review").length;
-      completedCount = localItems.filter((i) => i.status === "Completed").length;
+      allCount = allLocalItems.length;
+      newCount = allLocalItems.filter((i) => i.status === "New").length;
+      contactedCount = allLocalItems.filter((i) => i.status === "Contacted").length;
+      inReviewCount = allLocalItems.filter((i) => i.status === "In Review").length;
+      completedCount = allLocalItems.filter((i) => i.status === "Completed").length;
       dbInquiries = localItems.slice(skip, skip + limit);
+    }
+
+    if (format === "csv") {
+      const esc = (v: string | undefined) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+      const header = "Submitted At,Full Name,Organization,Work Email,Phone,Solution,Status,Message";
+      const rows = dbInquiries.map((inq) =>
+        [
+          esc(inq.createdAt ? new Date(inq.createdAt).toISOString() : ""),
+          esc(inq.fullName),
+          esc(inq.organization),
+          esc(inq.workEmail),
+          esc(inq.phone),
+          esc(inq.solution),
+          esc(inq.status),
+          esc(inq.message),
+        ].join(",")
+      );
+      return new NextResponse([header, ...rows].join("\n"), {
+        headers: {
+          "Content-Type": "text/csv; charset=utf-8",
+          "Content-Disposition": `attachment; filename="csd-inquiries-${new Date().toISOString().slice(0, 10)}.csv"`,
+        },
+      });
     }
 
     return NextResponse.json({
@@ -153,7 +182,7 @@ export async function GET(request: NextRequest) {
         totalPages: Math.max(1, Math.ceil(totalCount / limit)),
       },
       counts: {
-        all: totalCount,
+        all: allCount,
         new: newCount,
         contacted: contactedCount,
         inReview: inReviewCount,

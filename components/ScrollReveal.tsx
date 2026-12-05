@@ -31,8 +31,8 @@ export default function ScrollReveal({
     // Check if reduced motion is preferred
     const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (prefersReducedMotion) {
-      setRevealed(true);
-      return;
+      const rafId = requestAnimationFrame(() => setRevealed(true));
+      return () => cancelAnimationFrame(rafId);
     }
 
     const observer = new IntersectionObserver(

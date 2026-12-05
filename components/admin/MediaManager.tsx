@@ -7,15 +7,12 @@ import {
   Trash2,
   Copy,
   CheckCircle2,
-  AlertCircle,
   Loader2,
-  Search,
-  X,
   FileImage,
-  Link as LinkIcon,
   UploadCloud,
 } from "lucide-react";
 import ImageUploader from "./ImageUploader";
+import { AdminPageHeader, AdminModal, AdminEmptyState, useAdminFeedback } from "./ui";
 
 interface MediaItem {
   _id?: string;
@@ -28,24 +25,18 @@ interface MediaItem {
 }
 
 export default function MediaManager() {
+  const { toast, confirm } = useAdminFeedback();
   const [media, setMedia] = useState<MediaItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [copied, setCopied] = useState<string | null>(null);
-  const [toast, setToast] = useState<{ type: "success" | "error"; msg: string } | null>(null);
   const [showAddForm, setShowAddForm] = useState(false);
   const [newUrl, setNewUrl] = useState("");
   const [newFilename, setNewFilename] = useState("");
   const [newAlt, setNewAlt] = useState("");
   const [adding, setAdding] = useState(false);
 
-  const showToast = (type: "success" | "error", msg: string) => {
-    setToast({ type, msg });
-    setTimeout(() => setToast(null), 3000);
-  };
-
   const fetchMedia = useCallback(async () => {
-    setLoading(true);
     try {
       const res = await fetch("/api/media");
       if (res.ok) {
@@ -53,38 +44,51 @@ export default function MediaManager() {
         setMedia(data.media || []);
       }
     } catch {
-      showToast("error", "Failed to load media");
+      toast.error("Failed to load media library.");
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [toast]);
 
   useEffect(() => {
-    fetchMedia();
+    const id = setTimeout(() => {
+      void fetchMedia();
+    }, 0);
+    return () => clearTimeout(id);
   }, [fetchMedia]);
 
   const handleCopy = (url: string) => {
     navigator.clipboard.writeText(url);
     setCopied(url);
+    toast.success("Asset URL copied to clipboard.");
     setTimeout(() => setCopied(null), 2000);
   };
 
-  const handleDelete = async (id: string) => {
-    if (!confirm("Delete this media record?")) return;
+  const handleDelete = async (item: MediaItem) => {
+    if (!item._id) return;
+    const ok = await confirm({
+      title: "Remove Media Record?",
+      message: `Remove "${item.filename}" from the Media Library index?`,
+      confirmLabel: "Remove",
+      variant: "danger",
+    });
+    if (!ok) return;
+
     try {
-      const res = await fetch(`/api/media?id=${id}`, {
-        method: "DELETE",
-      });
+      const res = await fetch(`/api/media?id=${item._id}`, { method: "DELETE" });
       if (res.ok) {
-        showToast("success", "Media deleted");
+        toast.success("Media record deleted.");
         fetchMedia();
+      } else {
+        toast.error("Failed to delete media item.");
       }
     } catch {
-      showToast("error", "Delete failed");
+      toast.error("Delete failed.");
     }
   };
 
-  const handleAdd = async () => {
+  const handleAdd = async (e: React.FormEvent) => {
+    e.preventDefault();
     if (!newUrl || !newFilename) return;
     setAdding(true);
     try {
@@ -100,7 +104,7 @@ export default function MediaManager() {
         }),
       });
       if (res.ok) {
-        showToast("success", "Media record added!");
+        toast.success("Media URL registered.");
         setNewUrl("");
         setNewFilename("");
         setNewAlt("");
@@ -108,10 +112,10 @@ export default function MediaManager() {
         fetchMedia();
       } else {
         const err = await res.json();
-        showToast("error", err.error || "Add failed");
+        toast.error(err.error || "Registration failed.");
       }
     } catch {
-      showToast("error", "Network error");
+      toast.error("Network error registering URL.");
     } finally {
       setAdding(false);
     }
@@ -126,139 +130,81 @@ export default function MediaManager() {
   );
 
   const formatBytes = (bytes: number) => {
-    if (bytes === 0) return "—";
+    if (!bytes) return "External / Static";
     const k = 1024;
     const sizes = ["B", "KB", "MB", "GB"];
     const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + " " + sizes[i];
+    return `${parseFloat((bytes / Math.pow(k, i)).toFixed(1))} ${sizes[i]}`;
   };
 
   return (
     <div className="space-y-6">
-      {toast && (
-        <div className={`fixed top-6 right-6 z-50 flex items-center gap-2 px-4 py-3 rounded-xl shadow-lg text-sm font-medium ${toast.type === "success" ? "bg-emerald-500 text-white" : "bg-rose-500 text-white"}`}>
-          {toast.type === "success" ? <CheckCircle2 className="w-4 h-4" /> : <AlertCircle className="w-4 h-4" />}
-          {toast.msg}
-        </div>
-      )}
-
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-xl font-bold flex items-center gap-2">
-            <ImageIcon className="w-5 h-5 text-cyan-500" />
-            Media Library
-          </h2>
-          <p className="text-sm text-slate-500 mt-1">{media.length} file{media.length !== 1 ? "s" : ""} registered</p>
-        </div>
-        <button
-          onClick={() => setShowAddForm(!showAddForm)}
-          className="px-4 py-2.5 text-sm font-semibold rounded-xl bg-cyan-500 text-white hover:bg-cyan-600 flex items-center gap-2 shadow-sm"
-        >
-          <Upload className="w-4 h-4" /> Register Media URL
-        </button>
-      </div>
-
-      {/* Add Form */}
-      {showAddForm && (
-        <div className="bg-white dark:bg-navy-900 rounded-2xl border border-slate-200 dark:border-navy-800 p-6 space-y-4">
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold">Register External / Static Media URL</h3>
-            <button onClick={() => setShowAddForm(false)} className="p-1 rounded hover:bg-slate-100 dark:hover:bg-navy-800">
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div>
-              <label className="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">URL *</label>
-              <input
-                value={newUrl}
-                onChange={(e) => setNewUrl(e.target.value)}
-                className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-navy-700 bg-slate-50 dark:bg-navy-950 text-sm focus:ring-2 focus:ring-cyan-500 outline-none"
-                placeholder="/images/photo.jpg or https://..."
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">Filename *</label>
-              <input
-                value={newFilename}
-                onChange={(e) => setNewFilename(e.target.value)}
-                className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-navy-700 bg-slate-50 dark:bg-navy-950 text-sm focus:ring-2 focus:ring-cyan-500 outline-none"
-                placeholder="photo.jpg"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">Alt Text</label>
-              <input
-                value={newAlt}
-                onChange={(e) => setNewAlt(e.target.value)}
-                className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-navy-700 bg-slate-50 dark:bg-navy-950 text-sm focus:ring-2 focus:ring-cyan-500 outline-none"
-                placeholder="Description of the image"
-              />
-            </div>
-          </div>
-          <div className="flex justify-end">
-            <button onClick={handleAdd} disabled={adding || !newUrl || !newFilename} className="px-5 py-2 text-sm font-semibold rounded-xl bg-cyan-500 text-white hover:bg-cyan-600 disabled:opacity-50 flex items-center gap-2">
-              {adding ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
-              Register
-            </button>
-          </div>
-        </div>
-      )}
+      <AdminPageHeader
+        title="Media Library & Assets"
+        subtitle="Upload images from your device or register external URLs for reuse across Projects, Services, Hero, and Bulletins."
+        count={media.length}
+        countLabel="assets"
+        onRefresh={() => {
+          setLoading(true);
+          void fetchMedia();
+        }}
+        refreshing={loading}
+        primaryAction={{
+          label: "Register URL",
+          icon: <Upload className="w-4 h-4" />,
+          onClick: () => setShowAddForm(true),
+        }}
+        search={{
+          value: search,
+          onChange: setSearch,
+          placeholder: "Search by filename, alt text, or URL...",
+        }}
+      />
 
       {/* Direct Device Upload Dropzone */}
-      <div className="bg-white dark:bg-navy-900 rounded-2xl border border-slate-200 dark:border-navy-800 p-6 space-y-3">
+      <div className="bg-white dark:bg-navy-900 rounded-2xl border border-slate-200 dark:border-navy-800 p-5 sm:p-6 space-y-3 shadow-sm">
         <h3 className="text-sm font-bold text-navy-950 dark:text-white flex items-center gap-2">
-          <UploadCloud className="w-4 h-4 text-cyan-500" />
-          Direct File Upload from Device
+          <UploadCloud className="w-4 h-4 text-red-600 dark:text-red-400" />
+          Upload New Image File
         </h3>
         <ImageUploader
           value=""
           onChange={(url) => {
             if (url) {
-              showToast("success", "File uploaded and registered to media library!");
+              toast.success("Image uploaded and added to Media Library!");
               fetchMedia();
             }
           }}
-          helperText="Upload any JPG, PNG, WebP, SVG or GIF image from your device. In production, files are securely stored on Vercel Blob and indexed here immediately."
-        />
-      </div>
-
-      {/* Search */}
-      <div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-        <input
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search media..."
-          className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 dark:border-navy-700 bg-white dark:bg-navy-900 text-sm focus:ring-2 focus:ring-cyan-500 outline-none"
+          helperText="Drag and drop any PNG, JPG, WebP, SVG, or GIF (max 10MB) to index it in the library."
         />
       </div>
 
       {/* Media Grid */}
       {loading ? (
-        <div className="flex justify-center py-12">
-          <Loader2 className="w-8 h-8 text-cyan-500 animate-spin" />
+        <div className="flex justify-center py-14">
+          <Loader2 className="w-8 h-8 text-red-600 animate-spin" />
         </div>
       ) : filtered.length === 0 ? (
-        <div className="text-center py-12 text-slate-400">
-          <FileImage className="w-12 h-12 mx-auto mb-3 opacity-30" />
-          <p className="text-sm font-medium">No media files found</p>
-          <p className="text-xs mt-1">Register media URLs to use across the CMS</p>
-        </div>
+        <AdminEmptyState
+          icon={<FileImage className="w-6 h-6" />}
+          title={search ? "No matching media files" : "No uploaded media files yet"}
+          description="Upload an image above or register an image URL to build your asset catalog."
+          actionLabel="Register Media URL"
+          actionIcon={<Upload className="w-4 h-4" />}
+          onAction={() => setShowAddForm(true)}
+        />
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {filtered.map((item) => (
             <div
-              key={item._id}
-              className="bg-white dark:bg-navy-900 rounded-xl border border-slate-200 dark:border-navy-800 overflow-hidden hover:shadow-md transition-shadow"
+              key={item._id || item.url}
+              className="bg-white dark:bg-navy-900 rounded-2xl border border-slate-200 dark:border-navy-800 overflow-hidden hover:shadow-md transition-shadow flex flex-col"
             >
-              {/* Image Preview */}
-              <div className="relative aspect-video bg-slate-100 dark:bg-navy-950 flex items-center justify-center">
-                {item.url.match(/\.(jpg|jpeg|png|gif|svg|webp)/i) ? (
+              <div className="relative aspect-video bg-slate-100 dark:bg-navy-950 flex items-center justify-center overflow-hidden">
+                {item.url.match(/\.(jpg|jpeg|png|gif|svg|webp)/i) || item.url.startsWith("/") || item.url.startsWith("http") ? (
                   <img
                     src={item.url}
-                    alt={item.alt}
+                    alt={item.alt || item.filename}
                     className="w-full h-full object-cover"
                     onError={(e) => {
                       (e.target as HTMLImageElement).style.display = "none";
@@ -269,31 +215,37 @@ export default function MediaManager() {
                 )}
               </div>
 
-              {/* Info */}
-              <div className="p-4 space-y-2">
-                <p className="text-sm font-semibold truncate">{item.filename}</p>
-                <p className="text-xs text-slate-400 truncate">{item.url}</p>
-                <div className="flex items-center gap-2 text-[10px] text-slate-400">
-                  <span>{item.type}</span>
-                  <span>•</span>
-                  <span>{formatBytes(item.sizeBytes)}</span>
+              <div className="p-4 space-y-2 flex-1 flex flex-col justify-between">
+                <div>
+                  <p className="text-sm font-bold text-navy-950 dark:text-white truncate">
+                    {item.filename}
+                  </p>
+                  <p className="text-xs text-slate-400 font-mono truncate mt-0.5">{item.url}</p>
+                  <div className="flex items-center gap-2 text-[11px] text-slate-500 mt-1.5">
+                    <span className="uppercase font-semibold">{item.type || "image"}</span>
+                    <span>•</span>
+                    <span>{formatBytes(item.sizeBytes)}</span>
+                  </div>
                 </div>
 
-                <div className="flex items-center gap-2 pt-2 border-t border-slate-100 dark:border-navy-800">
+                <div className="flex items-center gap-2 pt-3 border-t border-slate-100 dark:border-navy-800">
                   <button
+                    type="button"
                     onClick={() => handleCopy(item.url)}
-                    className={`flex-1 py-1.5 text-xs font-medium rounded-lg flex items-center justify-center gap-1 transition-colors ${
+                    className={`flex-1 py-1.5 text-xs font-semibold rounded-xl flex items-center justify-center gap-1.5 transition-colors ${
                       copied === item.url
-                        ? "bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600"
-                        : "bg-slate-50 dark:bg-navy-950 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-navy-800"
+                        ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400"
+                        : "bg-slate-100 dark:bg-navy-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-navy-700"
                     }`}
                   >
-                    {copied === item.url ? <CheckCircle2 className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+                    {copied === item.url ? <CheckCircle2 className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                     {copied === item.url ? "Copied!" : "Copy URL"}
                   </button>
                   <button
-                    onClick={() => item._id && handleDelete(item._id)}
-                    className="p-1.5 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/30 text-slate-400 hover:text-rose-500"
+                    type="button"
+                    onClick={() => handleDelete(item)}
+                    aria-label={`Delete ${item.filename}`}
+                    className="p-2 rounded-xl border border-slate-200 dark:border-navy-700 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
@@ -302,6 +254,75 @@ export default function MediaManager() {
             </div>
           ))}
         </div>
+      )}
+
+      {showAddForm && (
+        <AdminModal
+          title="Register External or Static Media URL"
+          subtitle="Index an external CDN or /images/* file path inside the CMS library."
+          icon={<ImageIcon className="w-4 h-4" />}
+          maxWidth="lg"
+          onClose={() => setShowAddForm(false)}
+        >
+          <form onSubmit={handleAdd} className="p-6 space-y-4">
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
+                Image URL or Path *
+              </label>
+              <input
+                required
+                value={newUrl}
+                onChange={(e) => setNewUrl(e.target.value)}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-navy-700 bg-slate-50 dark:bg-navy-950 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500"
+                placeholder="/images/automation-hero.jpg or https://..."
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
+                  Display Filename *
+                </label>
+                <input
+                  required
+                  value={newFilename}
+                  onChange={(e) => setNewFilename(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-navy-700 bg-slate-50 dark:bg-navy-950 text-sm focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500"
+                  placeholder="facility-banner.jpg"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
+                  Alt Text Description
+                </label>
+                <input
+                  value={newAlt}
+                  onChange={(e) => setNewAlt(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-navy-700 bg-slate-50 dark:bg-navy-950 text-sm focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500"
+                  placeholder="Industrial automation control room"
+                />
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2.5 pt-3 border-t border-slate-200 dark:border-navy-800">
+              <button
+                type="button"
+                onClick={() => setShowAddForm(false)}
+                className="px-4 py-2 text-sm font-semibold rounded-xl border border-slate-200 dark:border-navy-700 hover:bg-slate-50 dark:hover:bg-navy-800"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={adding || !newUrl || !newFilename}
+                className="px-5 py-2 text-sm font-semibold rounded-xl bg-red-600 hover:bg-red-700 text-white disabled:opacity-50 inline-flex items-center gap-2"
+              >
+                {adding ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
+                Register URL
+              </button>
+            </div>
+          </form>
+        </AdminModal>
       )}
     </div>
   );

@@ -1,39 +1,22 @@
 "use client";
 
 import React, { useState, useEffect, useCallback } from "react";
-import Image from "next/image";
 import {
   Info,
   Save,
   Loader2,
-  CheckCircle2,
-  AlertCircle,
-  ExternalLink,
   Plus,
   Trash2,
-  Sparkles,
-  ShieldCheck,
-  Star,
-  Users,
-  Cpu,
-  Target,
-  Award,
-  Zap,
-  Image as ImageIcon,
   RotateCcw,
+  Sparkles,
+  Image as ImageIcon,
+  ShieldCheck,
+  Target,
+  X,
 } from "lucide-react";
 import { AboutContent, AboutCard, AboutCoreValue } from "@/models";
 import ImageUploader from "./ImageUploader";
-
-const ICON_OPTIONS = [
-  { label: "Shield / Security", value: "ShieldCheck", icon: ShieldCheck },
-  { label: "Star / Excellence", value: "Star", icon: Star },
-  { label: "Users / Team", value: "Users", icon: Users },
-  { label: "CPU / Tech", value: "Cpu", icon: Cpu },
-  { label: "Target / Vision", value: "Target", icon: Target },
-  { label: "Award / Quality", value: "Award", icon: Award },
-  { label: "Zap / Speed", value: "Zap", icon: Zap },
-];
+import { AdminPageHeader, IconPicker, useAdminFeedback } from "./ui";
 
 export const DEFAULT_ABOUT_CARDS: AboutCard[] = [
   {
@@ -109,7 +92,7 @@ const DEFAULT_ABOUT: AboutContent = {
       description:
         "Transparent engineering practices, uncompromised industrial safety compliance, and ethical client engagements across hazardous and defense facilities.",
       highlight: "Safety & Compliance First",
-      color: "from-blue-500/20 to-cyan-500/20 text-cyan-400",
+      color: "from-red-500/20 to-rose-500/20 text-red-400",
     },
     {
       icon: "Star",
@@ -133,52 +116,44 @@ const DEFAULT_ABOUT: AboutContent = {
       description:
         "Pioneering IoT telemetry, solar-powered hydrometrology Automatic Weather Stations, and satellite earth stations for remote automated intelligence.",
       highlight: "Next-Gen Telemetry & IoT",
-      color: "from-purple-500/20 to-cyan-500/20 text-purple-400",
+      color: "from-slate-500/20 to-red-500/20 text-red-400",
     },
   ],
 };
 
+type AboutSubTab = "overview" | "cards" | "vision" | "pillars";
+
 export default function AboutManager() {
+  const { toast, confirm } = useAdminFeedback();
   const [about, setAbout] = useState<AboutContent>(DEFAULT_ABOUT);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [toast, setToast] = useState<{ type: "success" | "error"; msg: string } | null>(null);
-
-  const showToast = (type: "success" | "error", msg: string) => {
-    setToast({ type, msg });
-    setTimeout(() => setToast(null), 3000);
-  };
+  const [dirty, setDirty] = useState(false);
+  const [subTab, setSubTab] = useState<AboutSubTab>("overview");
+  const [cardTagInput, setCardTagInput] = useState<Record<number, string>>({});
 
   const fetchAbout = useCallback(async () => {
-    setLoading(true);
     try {
       const res = await fetch("/api/about");
       if (res.ok) {
         const data = await res.json();
         if (data.about) {
-          // If cards are not in DB, seed with DEFAULT_ABOUT_CARDS
           const mergedCards =
             data.about.cards && data.about.cards.length > 0
               ? data.about.cards
               : DEFAULT_ABOUT_CARDS.map((c) => {
-                  if (c.id === "establishment" && data.about.establishmentImage) {
+                  if (c.id === "establishment" && data.about.establishmentImage)
                     return { ...c, image: data.about.establishmentImage };
-                  }
-                  if (c.id === "vision" && data.about.visionImage) {
+                  if (c.id === "vision" && data.about.visionImage)
                     return { ...c, image: data.about.visionImage };
-                  }
-                  if (c.id === "approach" && data.about.approachImage) {
+                  if (c.id === "approach" && data.about.approachImage)
                     return { ...c, image: data.about.approachImage };
-                  }
-                  if (c.id === "expertise" && data.about.expertiseImage) {
+                  if (c.id === "expertise" && data.about.expertiseImage)
                     return { ...c, image: data.about.expertiseImage };
-                  }
-                  if (c.id === "management" && data.about.managementImage) {
+                  if (c.id === "management" && data.about.managementImage)
                     return { ...c, image: data.about.managementImage };
-                  }
-                  if (c.id === "core-values" && data.about.coreValuesImage) {
+                  if (c.id === "core-values" && data.about.coreValuesImage)
                     return { ...c, image: data.about.coreValuesImage };
-                  }
                   return c;
                 });
 
@@ -187,24 +162,32 @@ export default function AboutManager() {
             ...data.about,
             cards: mergedCards,
           });
+          setDirty(false);
         }
       }
     } catch {
-      showToast("error", "Failed to load About content from database.");
+      toast.error("Failed to load About content.");
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [toast]);
 
   useEffect(() => {
-    fetchAbout();
+    const id = setTimeout(() => {
+      void fetchAbout();
+    }, 0);
+    return () => clearTimeout(id);
   }, [fetchAbout]);
 
-  const handleSave = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const updateAboutField = <K extends keyof AboutContent>(field: K, value: AboutContent[K]) => {
+    setAbout((prev) => ({ ...prev, [field]: value }));
+    setDirty(true);
+  };
+
+  const handleSave = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
     setSaving(true);
     try {
-      // Map cards back to specific images as well for backward compatibility
       const updatedPayload: AboutContent = {
         ...about,
         establishmentImage: about.cards?.[0]?.image || about.establishmentImage,
@@ -223,519 +206,470 @@ export default function AboutManager() {
 
       const data = await res.json();
       if (res.ok) {
-        showToast("success", "About Us content & images saved and live on website!");
+        toast.success("About Us content & visuals published live!");
+        setDirty(false);
         fetchAbout();
       } else {
-        showToast("error", data.error || "Failed to update About content.");
+        toast.error(data.error || "Failed to save About content.");
       }
     } catch {
-      showToast("error", "Network error while saving.");
+      toast.error("Network error while saving About content.");
     } finally {
       setSaving(false);
     }
   };
 
-  const handleCardFieldChange = (index: number, field: keyof AboutCard, value: unknown) => {
+  const handleCardChange = (index: number, field: keyof AboutCard, value: unknown) => {
     const cards = [...(about.cards || DEFAULT_ABOUT_CARDS)];
     cards[index] = { ...cards[index], [field]: value };
-    setAbout({ ...about, cards });
+    updateAboutField("cards", cards);
   };
 
   const handleResetCardImage = (index: number) => {
     const defaultImg = DEFAULT_ABOUT_CARDS[index]?.image || "/images/about/establishment.jpg";
-    handleCardFieldChange(index, "image", defaultImg);
-    showToast("success", `Card #${index + 1} image reset to default.`);
+    handleCardChange(index, "image", defaultImg);
+    toast.info(`Card #${index + 1} image reset to default.`);
   };
 
   const handleCoreValueChange = (index: number, field: keyof AboutCoreValue, value: string) => {
     const updated = [...about.coreValues];
     updated[index] = { ...updated[index], [field]: value };
-    setAbout({ ...about, coreValues: updated });
+    updateAboutField("coreValues", updated);
   };
 
   const handleAddCoreValue = () => {
-    const newPillar: AboutCoreValue = {
-      icon: "ShieldCheck",
-      title: "New Value Pillar",
-      description: "Description of the engineering standard or core commitment.",
-      highlight: "Excellence & Precision",
-      color: "from-blue-500/20 to-cyan-500/20 text-cyan-400",
-    };
-    setAbout({ ...about, coreValues: [...about.coreValues, newPillar] });
+    updateAboutField("coreValues", [
+      ...about.coreValues,
+      {
+        icon: "ShieldCheck",
+        title: "New Value Pillar",
+        description: "Engineering standard or operational commitment.",
+        highlight: "Safety & Excellence",
+        color: "from-red-500/20 to-rose-500/20 text-red-400",
+      },
+    ]);
   };
 
-  const handleRemoveCoreValue = (index: number) => {
-    if (about.coreValues.length <= 1) {
-      showToast("error", "Must keep at least 1 core value.");
-      return;
-    }
-    const updated = about.coreValues.filter((_, i) => i !== index);
-    setAbout({ ...about, coreValues: updated });
-  };
-
-  if (loading) {
-    return (
-      <div className="flex flex-col items-center justify-center p-16 space-y-4">
-        <Loader2 className="w-8 h-8 text-red-600 animate-spin" />
-        <p className="text-xs text-slate-500 dark:text-slate-400">Loading About Content &amp; Images...</p>
-      </div>
+  const handleRemoveCoreValue = async (index: number) => {
+    const target = about.coreValues[index];
+    const ok = await confirm({
+      title: "Remove Core Value Pillar?",
+      message: `Remove "${target?.title || "this pillar"}" from About Us?`,
+      confirmLabel: "Remove",
+      variant: "danger",
+    });
+    if (!ok) return;
+    updateAboutField(
+      "coreValues",
+      about.coreValues.filter((_, i) => i !== index)
     );
-  }
+  };
 
-  const currentCards = about.cards && about.cards.length > 0 ? about.cards : DEFAULT_ABOUT_CARDS;
+  const subTabs: { id: AboutSubTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
+    { id: "overview", label: "Header & Summary", icon: Info },
+    { id: "cards", label: "6 Circular Bento Cards", icon: ImageIcon },
+    { id: "vision", label: "Vision & Footprint", icon: Target },
+    { id: "pillars", label: "Core Values", icon: ShieldCheck },
+  ];
 
   return (
-    <div className="space-y-6">
-      {/* Toast Alert */}
-      {toast && (
-        <div
-          className={`fixed bottom-6 right-6 z-50 flex items-center gap-2 px-4 py-3 rounded-2xl shadow-xl border text-sm font-semibold animate-in slide-in-from-bottom-5 ${
-            toast.type === "success"
-              ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-400"
-              : "bg-rose-500/10 border-rose-500/30 text-rose-700 dark:text-rose-400"
-          }`}
-        >
-          {toast.type === "success" ? (
-            <CheckCircle2 className="w-4 h-4" />
-          ) : (
-            <AlertCircle className="w-4 h-4" />
-          )}
-          <span>{toast.msg}</span>
-        </div>
-      )}
+    <form onSubmit={handleSave} className="space-y-6">
+      <AdminPageHeader
+        title="About Section & Corporate Ethos"
+        subtitle="Manage section copy, circular highlight cards, offshore/onshore footprint, and core value pillars."
+        liveHref="/#about"
+        onRefresh={() => {
+          setLoading(true);
+          void fetchAbout();
+        }}
+        refreshing={loading}
+        primaryAction={{
+          label: saving ? "Saving..." : dirty ? "Publish Changes*" : "Publish About",
+          icon: <Save className="w-4 h-4" />,
+          onClick: () => handleSave(),
+          disabled: saving || loading,
+        }}
+      />
 
-      {/* Top Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-6 rounded-3xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-navy-800 shadow-sm">
-        <div className="flex items-center gap-3.5">
-          <div className="w-12 h-12 rounded-2xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/30 text-red-600 dark:text-red-400 flex items-center justify-center shrink-0 shadow-sm">
-            <Info className="w-6 h-6" />
-          </div>
-          <div>
-            <h2 className="text-lg sm:text-xl font-bold text-navy-950 dark:text-white">
-              About Section &amp; Visual Images Manager
-            </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Upload and manage the images, titles, descriptions, and core values displayed in the About Us section on the homepage.
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2.5">
-          <a
-            href="/#about"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-navy-800 hover:bg-slate-200 dark:hover:bg-navy-700 transition-colors"
-          >
-            <span>View Live Section</span>
-            <ExternalLink className="w-3.5 h-3.5" />
-          </a>
-
-          <button
-            onClick={handleSave}
-            disabled={saving}
-            className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-700 hover:to-rose-700 shadow-md shadow-red-600/25 transition-all disabled:opacity-50"
-          >
-            {saving ? (
-              <>
-                <Loader2 className="w-4 h-4 animate-spin" />
-                <span>Saving Changes...</span>
-              </>
-            ) : (
-              <>
-                <Save className="w-4 h-4" />
-                <span>Save About Content &amp; Images</span>
-              </>
-            )}
-          </button>
-        </div>
+      {/* Focused Sub-Tabs */}
+      <div className="bg-white dark:bg-navy-900 p-1.5 rounded-2xl border border-slate-200 dark:border-navy-800 flex sm:inline-flex flex-nowrap overflow-x-auto no-scrollbar gap-1 shadow-sm w-full sm:w-auto">
+        {subTabs.map((t) => {
+          const Icon = t.icon;
+          const active = subTab === t.id;
+          return (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setSubTab(t.id)}
+              className={`min-h-[38px] whitespace-nowrap shrink-0 inline-flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-xl text-xs font-semibold transition-all ${
+                active
+                  ? "bg-red-600 text-white shadow-sm"
+                  : "text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-navy-800"
+              }`}
+            >
+              <Icon className="w-3.5 h-3.5" />
+              {t.label}
+            </button>
+          );
+        })}
       </div>
 
-      <form onSubmit={handleSave} className="space-y-6">
-        {/* Section 1: Main Section Header Settings */}
-        <div className="p-6 rounded-3xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-navy-800 shadow-sm space-y-4">
-          <div className="flex items-center gap-2 text-sm font-bold text-navy-950 dark:text-white border-b border-slate-100 dark:border-navy-800 pb-3">
-            <Sparkles className="w-4 h-4 text-red-600 dark:text-red-500" />
-            <span>1. Section Header &amp; Executive Summary</span>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                Pill Badge Text
-              </label>
-              <input
-                type="text"
-                required
-                value={about.badge}
-                onChange={(e) => setAbout({ ...about, badge: e.target.value })}
-                placeholder="e.g. Company Background & Ethos"
-                className="w-full px-3.5 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-800 focus:border-red-500 focus:outline-none dark:text-white"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                Experience / Year Badge
-              </label>
-              <input
-                type="text"
-                required
-                value={about.experienceBadge}
-                onChange={(e) => setAbout({ ...about, experienceBadge: e.target.value })}
-                placeholder="e.g. Established 2019"
-                className="w-full px-3.5 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-800 focus:border-red-500 focus:outline-none dark:text-white"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-              Main Section Heading
-            </label>
-            <input
-              type="text"
-              required
-              value={about.heading}
-              onChange={(e) => setAbout({ ...about, heading: e.target.value })}
-              placeholder="e.g. About Us"
-              className="w-full px-3.5 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-800 focus:border-red-500 focus:outline-none dark:text-white"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-              Comprehensive Company Description
-            </label>
-            <textarea
-              rows={3}
-              required
-              value={about.description}
-              onChange={(e) => setAbout({ ...about, description: e.target.value })}
-              placeholder="Detailed company background, credentials, and capabilities..."
-              className="w-full px-3.5 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-800 focus:border-red-500 focus:outline-none dark:text-white"
-            />
-          </div>
+      {loading ? (
+        <div className="flex justify-center py-16">
+          <Loader2 className="w-8 h-8 text-red-600 animate-spin" />
         </div>
+      ) : (
+        <div className="space-y-6">
+          {subTab === "overview" && (
+            <div className="bg-white dark:bg-navy-900 rounded-2xl border border-slate-200 dark:border-navy-800 p-6 space-y-4 shadow-sm">
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
+                  Eyebrow Badge *
+                </label>
+                <input
+                  required
+                  value={about.badge}
+                  onChange={(e) => updateAboutField("badge", e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-700 focus:outline-none focus:border-red-500"
+                />
+              </div>
 
-        {/* Section 2: Visual Cards & Image Uploading Section */}
-        <div className="p-6 rounded-3xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-navy-800 shadow-sm space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 dark:border-navy-800 pb-3">
-            <div className="flex items-center gap-2 text-sm font-bold text-navy-950 dark:text-white">
-              <ImageIcon className="w-4 h-4 text-red-600 dark:text-red-500" />
-              <span>2. About Us Cards &amp; Image Uploading ({currentCards.length} Cards)</span>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
+                  Section Headline *
+                </label>
+                <input
+                  required
+                  value={about.heading}
+                  onChange={(e) => updateAboutField("heading", e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-700 focus:outline-none focus:border-red-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
+                  Introductory Summary *
+                </label>
+                <textarea
+                  required
+                  rows={4}
+                  value={about.description}
+                  onChange={(e) => updateAboutField("description", e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-700 focus:outline-none focus:border-red-500"
+                />
+              </div>
             </div>
-            <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
-              Upload custom images (JPG, PNG, WebP, SVG). Each card renders a circular image frame on the homepage.
-            </span>
-          </div>
+          )}
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {currentCards.map((card, idx) => (
-              <div
-                key={card.id || idx}
-                className="flex flex-col p-5 rounded-2xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-800 hover:border-red-500/40 transition-colors shadow-sm space-y-4"
-              >
-                {/* Header Badge & Reset */}
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/20 uppercase tracking-wider">
-                      Card #{idx + 1}
-                    </span>
-                    <span className="text-xs font-bold text-navy-950 dark:text-white">
-                      {card.title || `Card ${idx + 1}`}
-                    </span>
+          {subTab === "cards" && (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+              {(about.cards || DEFAULT_ABOUT_CARDS).map((card, idx) => (
+                <div
+                  key={card.id || idx}
+                  className="bg-white dark:bg-navy-900 rounded-2xl border border-slate-200 dark:border-navy-800 p-5 space-y-4 shadow-sm"
+                >
+                  <div className="flex items-center justify-between border-b border-slate-100 dark:border-navy-800 pb-3">
+                    <div className="flex items-center gap-2">
+                      <span className="w-7 h-7 rounded-lg bg-red-600 text-white text-xs font-bold flex items-center justify-center">
+                        {idx + 1}
+                      </span>
+                      <span className="text-sm font-bold text-navy-950 dark:text-white">
+                        {card.title || `Card #${idx + 1}`}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleResetCardImage(idx)}
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 hover:text-red-600"
+                    >
+                      <RotateCcw className="w-3 h-3" /> Reset Visual
+                    </button>
                   </div>
-
-                  <button
-                    type="button"
-                    onClick={() => handleResetCardImage(idx)}
-                    className="flex items-center gap-1 text-[11px] font-medium text-slate-400 hover:text-red-600 dark:hover:text-red-400 transition-colors"
-                    title="Reset image to default"
-                  >
-                    <RotateCcw className="w-3 h-3" />
-                    <span>Reset</span>
-                  </button>
-                </div>
-
-                {/* Circular Live Preview Matching Frontend */}
-                <div className="flex flex-col items-center justify-center pt-2">
-                  <div className="relative w-28 h-28 rounded-full overflow-hidden border-4 border-slate-200 dark:border-navy-700 shadow-md bg-white dark:bg-navy-900 group">
-                    {card.image ? (
-                      <Image
-                        src={card.image}
-                        alt={card.title}
-                        fill
-                        className="object-cover"
-                        sizes="112px"
-                      />
-                    ) : (
-                      <div className="w-full h-full flex items-center justify-center text-slate-400">
-                        <ImageIcon className="w-8 h-8" />
-                      </div>
-                    )}
-                  </div>
-                  <span className="text-[10px] text-slate-400 mt-2 font-mono truncate max-w-[200px]">
-                    {card.image || "No image set"}
-                  </span>
-                </div>
-
-                {/* Card Title Input */}
-                <div>
-                  <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">
-                    Card Title
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={card.title}
-                    onChange={(e) => handleCardFieldChange(idx, "title", e.target.value)}
-                    placeholder="e.g. Establishment"
-                    className="w-full px-3 py-2 rounded-xl text-xs bg-white dark:bg-navy-900 border border-slate-200 dark:border-navy-800 focus:border-red-500 focus:outline-none dark:text-white font-semibold"
-                  />
-                </div>
-
-                {/* Card Description */}
-                <div>
-                  <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">
-                    Description Text
-                  </label>
-                  <textarea
-                    rows={3}
-                    value={card.description}
-                    onChange={(e) => handleCardFieldChange(idx, "description", e.target.value)}
-                    placeholder="Enter card description..."
-                    className="w-full px-3 py-2 rounded-xl text-xs bg-white dark:bg-navy-900 border border-slate-200 dark:border-navy-800 focus:border-red-500 focus:outline-none dark:text-white"
-                  />
-                </div>
-
-                {/* Image Uploader Component */}
-                <div className="pt-1">
-                  <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1.5 flex items-center justify-between">
-                    <span>Card Image Upload</span>
-                    <span className="text-[10px] text-slate-400">Drag &amp; Drop / Browse</span>
-                  </label>
 
                   <ImageUploader
+                    label="Circular Feature Visual"
                     value={card.image}
-                    onChange={(url) => handleCardFieldChange(idx, "image", url)}
-                    helperText="Upload JPG, PNG, WebP or SVG (max 10MB)"
-                    aspectRatio="square"
-                    previewHeight="h-28"
+                    onChange={(url) => handleCardChange(idx, "image", url)}
                   />
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
 
-        {/* Section 3: Strategic Vision & Footprint Stats */}
-        <div className="p-6 rounded-3xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-navy-800 shadow-sm space-y-4">
-          <div className="flex items-center gap-2 text-sm font-bold text-navy-950 dark:text-white border-b border-slate-100 dark:border-navy-800 pb-3">
-            <Target className="w-4 h-4 text-red-600 dark:text-red-500" />
-            <span>3. Strategic Vision &amp; Operational Footprint</span>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                Vision Section Title
-              </label>
-              <input
-                type="text"
-                required
-                value={about.visionTitle}
-                onChange={(e) => setAbout({ ...about, visionTitle: e.target.value })}
-                placeholder="e.g. Our Vision"
-                className="w-full px-3.5 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-800 focus:border-red-500 focus:outline-none dark:text-white"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                Vision Narrative Description
-              </label>
-              <textarea
-                rows={2}
-                required
-                value={about.visionDescription}
-                onChange={(e) => setAbout({ ...about, visionDescription: e.target.value })}
-                placeholder="Explain the company vision..."
-                className="w-full px-3.5 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-800 focus:border-red-500 focus:outline-none dark:text-white"
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
-            <div className="p-4 rounded-2xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-800 space-y-2">
-              <span className="text-xs font-bold text-red-600 dark:text-red-400 uppercase tracking-wider block">
-                Offshore Scope Metric
-              </span>
-              <div>
-                <label className="block text-[11px] font-semibold text-slate-500 mb-1">Title</label>
-                <input
-                  type="text"
-                  value={about.statsOffshore}
-                  onChange={(e) => setAbout({ ...about, statsOffshore: e.target.value })}
-                  placeholder="e.g. Offshore"
-                  className="w-full px-3 py-2 rounded-lg text-xs bg-white dark:bg-navy-900 border border-slate-200 dark:border-navy-800 focus:border-red-500 focus:outline-none dark:text-white"
-                />
-              </div>
-              <div>
-                <label className="block text-[11px] font-semibold text-slate-500 mb-1">Subtitle / Scope</label>
-                <input
-                  type="text"
-                  value={about.statsOffshoreSub}
-                  onChange={(e) => setAbout({ ...about, statsOffshoreSub: e.target.value })}
-                  placeholder="e.g. CCTV Surveillance System, IT Infrastructure"
-                  className="w-full px-3 py-2 rounded-lg text-xs bg-white dark:bg-navy-900 border border-slate-200 dark:border-navy-800 focus:border-red-500 focus:outline-none dark:text-white"
-                />
-              </div>
-            </div>
-
-            <div className="p-4 rounded-2xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-800 space-y-2">
-              <span className="text-xs font-bold text-red-600 dark:text-red-400 uppercase tracking-wider block">
-                Onshore Scope Metric
-              </span>
-              <div>
-                <label className="block text-[11px] font-semibold text-slate-500 mb-1">Title</label>
-                <input
-                  type="text"
-                  value={about.statsOnshore}
-                  onChange={(e) => setAbout({ ...about, statsOnshore: e.target.value })}
-                  placeholder="e.g. Onshore"
-                  className="w-full px-3 py-2 rounded-lg text-xs bg-white dark:bg-navy-900 border border-slate-200 dark:border-navy-800 focus:border-red-500 focus:outline-none dark:text-white"
-                />
-              </div>
-              <div>
-                <label className="block text-[11px] font-semibold text-slate-500 mb-1">Subtitle / Scope</label>
-                <input
-                  type="text"
-                  value={about.statsOnshoreSub}
-                  onChange={(e) => setAbout({ ...about, statsOnshoreSub: e.target.value })}
-                  placeholder="e.g. Hydrometeorology & Satcom"
-                  className="w-full px-3 py-2 rounded-lg text-xs bg-white dark:bg-navy-900 border border-slate-200 dark:border-navy-800 focus:border-red-500 focus:outline-none dark:text-white"
-                />
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Section 4: Core Pillars / Values */}
-        <div className="p-6 rounded-3xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-navy-800 shadow-sm space-y-4">
-          <div className="flex items-center justify-between border-b border-slate-100 dark:border-navy-800 pb-3">
-            <div className="flex items-center gap-2 text-sm font-bold text-navy-950 dark:text-white">
-              <ShieldCheck className="w-4 h-4 text-red-600 dark:text-red-500" />
-              <span>4. Core Values &amp; Engineering Pillars ({about.coreValues.length})</span>
-            </div>
-            <button
-              type="button"
-              onClick={handleAddCoreValue}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/30 hover:bg-red-100 transition-colors"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Add Value Pillar</span>
-            </button>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {about.coreValues.map((val, idx) => (
-              <div
-                key={idx}
-                className="p-4 rounded-2xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-800 space-y-3 relative group"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-mono font-bold text-red-600 dark:text-red-400">
-                    Pillar #{idx + 1}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => handleRemoveCoreValue(idx)}
-                    className="p-1 rounded-lg text-slate-400 hover:text-rose-500 transition-colors"
-                    title="Remove Pillar"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-
-                <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="block text-[11px] font-semibold text-slate-500 mb-1">Title</label>
+                    <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                      Card Title *
+                    </label>
                     <input
-                      type="text"
                       required
-                      value={val.title}
-                      onChange={(e) => handleCoreValueChange(idx, "title", e.target.value)}
-                      placeholder="e.g. Integrity"
-                      className="w-full px-3 py-2 rounded-lg text-xs bg-white dark:bg-navy-900 border border-slate-200 dark:border-navy-800 focus:border-red-500 focus:outline-none dark:text-white font-semibold"
+                      value={card.title}
+                      onChange={(e) => handleCardChange(idx, "title", e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-700 focus:outline-none focus:border-red-500"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-semibold text-slate-500 mb-1">Icon</label>
-                    <select
-                      value={val.icon}
-                      onChange={(e) => handleCoreValueChange(idx, "icon", e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg text-xs bg-white dark:bg-navy-900 border border-slate-200 dark:border-navy-800 focus:border-red-500 focus:outline-none dark:text-white"
-                    >
-                      {ICON_OPTIONS.map((opt) => (
-                        <option key={opt.value} value={opt.value}>
-                          {opt.label}
-                        </option>
-                      ))}
-                    </select>
+                    <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                      Card Copy *
+                    </label>
+                    <textarea
+                      required
+                      rows={3}
+                      value={card.description}
+                      onChange={(e) => handleCardChange(idx, "description", e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-700 focus:outline-none focus:border-red-500"
+                    />
                   </div>
-                </div>
 
+                  {card.list !== undefined && (
+                    <div className="space-y-2 pt-1">
+                      <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300">
+                        Badge Tags
+                      </label>
+                      <div className="flex gap-1.5">
+                        <input
+                          type="text"
+                          value={cardTagInput[idx] || ""}
+                          onChange={(e) =>
+                            setCardTagInput((prev) => ({ ...prev, [idx]: e.target.value }))
+                          }
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") {
+                              e.preventDefault();
+                              const val = (cardTagInput[idx] || "").trim();
+                              if (!val) return;
+                              handleCardChange(
+                                idx,
+                                "list",
+                                Array.from(new Set([...(card.list || []), val]))
+                              );
+                              setCardTagInput((prev) => ({ ...prev, [idx]: "" }));
+                            }
+                          }}
+                          placeholder="Add badge value..."
+                          className="flex-1 px-3 py-1.5 rounded-lg text-xs bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-700"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const val = (cardTagInput[idx] || "").trim();
+                            if (!val) return;
+                            handleCardChange(
+                              idx,
+                              "list",
+                              Array.from(new Set([...(card.list || []), val]))
+                            );
+                            setCardTagInput((prev) => ({ ...prev, [idx]: "" }));
+                          }}
+                          className="px-3 py-1.5 rounded-lg bg-red-600 text-white text-xs font-semibold"
+                        >
+                          Add
+                        </button>
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {(card.list || []).map((tag, tIdx) => (
+                          <span
+                            key={tIdx}
+                            className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/50 text-xs text-red-700 dark:text-red-300"
+                          >
+                            {tag}
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleCardChange(
+                                  idx,
+                                  "list",
+                                  (card.list || []).filter((_, i) => i !== tIdx)
+                                )
+                              }
+                            >
+                              <X className="w-3 h-3" />
+                            </button>
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+
+          {subTab === "vision" && (
+            <div className="bg-white dark:bg-navy-900 rounded-2xl border border-slate-200 dark:border-navy-800 p-6 space-y-5 shadow-sm">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-[11px] font-semibold text-slate-500 mb-1">Highlight Badge</label>
+                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
+                    Vision Section Title *
+                  </label>
                   <input
-                    type="text"
                     required
-                    value={val.highlight}
-                    onChange={(e) => handleCoreValueChange(idx, "highlight", e.target.value)}
-                    placeholder="e.g. Safety & Compliance First"
-                    className="w-full px-3 py-2 rounded-lg text-xs bg-white dark:bg-navy-900 border border-slate-200 dark:border-navy-800 focus:border-red-500 focus:outline-none dark:text-white"
+                    value={about.visionTitle}
+                    onChange={(e) => updateAboutField("visionTitle", e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-700 focus:outline-none focus:border-red-500"
                   />
                 </div>
-
                 <div>
-                  <label className="block text-[11px] font-semibold text-slate-500 mb-1">Description</label>
-                  <textarea
-                    rows={2}
-                    required
-                    value={val.description}
-                    onChange={(e) => handleCoreValueChange(idx, "description", e.target.value)}
-                    placeholder="Describe this core commitment..."
-                    className="w-full px-3 py-2 rounded-lg text-xs bg-white dark:bg-navy-900 border border-slate-200 dark:border-navy-800 focus:border-red-500 focus:outline-none dark:text-white"
+                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
+                    Experience / Heritage Badge
+                  </label>
+                  <input
+                    value={about.experienceBadge}
+                    onChange={(e) => updateAboutField("experienceBadge", e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-700 focus:outline-none focus:border-red-500"
                   />
                 </div>
               </div>
-            ))}
-          </div>
-        </div>
 
-        {/* Bottom Save Bar */}
-        <div className="flex items-center justify-end gap-3 pt-2">
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
+                  Strategic Vision Description *
+                </label>
+                <textarea
+                  required
+                  rows={3}
+                  value={about.visionDescription}
+                  onChange={(e) => updateAboutField("visionDescription", e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-700 focus:outline-none focus:border-red-500"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-slate-100 dark:border-navy-800">
+                <div className="space-y-3 p-4 rounded-xl bg-slate-50 dark:bg-navy-950/60 border border-slate-200 dark:border-navy-800">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-red-600">
+                    Offshore Footprint Card
+                  </h4>
+                  <input
+                    value={about.statsOffshore}
+                    onChange={(e) => updateAboutField("statsOffshore", e.target.value)}
+                    placeholder="Offshore Deepwater"
+                    className="w-full px-3 py-2 rounded-xl text-sm bg-white dark:bg-navy-900 border border-slate-200 dark:border-navy-700"
+                  />
+                  <input
+                    value={about.statsOffshoreSub}
+                    onChange={(e) => updateAboutField("statsOffshoreSub", e.target.value)}
+                    placeholder="Mumbai High TSAT SCADA"
+                    className="w-full px-3 py-2 rounded-xl text-xs bg-white dark:bg-navy-900 border border-slate-200 dark:border-navy-700"
+                  />
+                </div>
+
+                <div className="space-y-3 p-4 rounded-xl bg-slate-50 dark:bg-navy-950/60 border border-slate-200 dark:border-navy-800">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-red-600">
+                    Onshore Footprint Card
+                  </h4>
+                  <input
+                    value={about.statsOnshore}
+                    onChange={(e) => updateAboutField("statsOnshore", e.target.value)}
+                    placeholder="Onshore Industrial"
+                    className="w-full px-3 py-2 rounded-xl text-sm bg-white dark:bg-navy-900 border border-slate-200 dark:border-navy-700"
+                  />
+                  <input
+                    value={about.statsOnshoreSub}
+                    onChange={(e) => updateAboutField("statsOnshoreSub", e.target.value)}
+                    placeholder="Power, Oil, Gas & Police"
+                    className="w-full px-3 py-2 rounded-xl text-xs bg-white dark:bg-navy-900 border border-slate-200 dark:border-navy-700"
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+
+          {subTab === "pillars" && (
+            <div className="space-y-4">
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={handleAddCoreValue}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-semibold shadow-sm"
+                >
+                  <Plus className="w-4 h-4" /> Add Value Pillar
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                {about.coreValues.map((val, idx) => (
+                  <div
+                    key={idx}
+                    className="bg-white dark:bg-navy-900 rounded-2xl border border-slate-200 dark:border-navy-800 p-5 space-y-4 shadow-sm"
+                  >
+                    <div className="flex items-center justify-between border-b border-slate-100 dark:border-navy-800 pb-3">
+                      <span className="inline-flex items-center gap-2 text-sm font-bold text-navy-950 dark:text-white">
+                        <Sparkles className="w-4 h-4 text-red-600" />
+                        {val.title || `Pillar #${idx + 1}`}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveCoreValue(idx)}
+                        className="p-1.5 rounded-lg text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40"
+                        title="Remove pillar"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                          Title *
+                        </label>
+                        <input
+                          required
+                          value={val.title}
+                          onChange={(e) => handleCoreValueChange(idx, "title", e.target.value)}
+                          className="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-700"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                          Highlight Tag *
+                        </label>
+                        <input
+                          required
+                          value={val.highlight}
+                          onChange={(e) => handleCoreValueChange(idx, "highlight", e.target.value)}
+                          className="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-700"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                        Description *
+                      </label>
+                      <textarea
+                        required
+                        rows={2}
+                        value={val.description}
+                        onChange={(e) => handleCoreValueChange(idx, "description", e.target.value)}
+                        className="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-700"
+                      />
+                    </div>
+
+                    <IconPicker
+                      label="Pillar Icon"
+                      value={val.icon}
+                      onChange={(icon) => handleCoreValueChange(idx, "icon", icon)}
+                      helperText=""
+                    />
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {dirty && (
+        <div className="sticky bottom-3 sm:bottom-4 z-20 flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-navy-950 text-white border border-red-500/40 shadow-xl">
+          <span className="text-xs sm:text-sm font-medium">
+            About section updates ready to publish.
+          </span>
           <button
             type="submit"
             disabled={saving}
-            className="flex items-center gap-2 px-6 py-3 rounded-2xl text-sm font-bold text-white bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-700 hover:to-rose-700 shadow-md shadow-red-600/25 transition-all disabled:opacity-50"
+            className="w-full sm:w-auto min-h-[42px] inline-flex items-center justify-center gap-2 px-5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs sm:text-sm font-semibold disabled:opacity-50"
           >
-            {saving ? (
-              <>
-                <Loader2 className="w-4 h-4 animate-spin" />
-                <span>Saving All About Content &amp; Images...</span>
-              </>
-            ) : (
-              <>
-                <Save className="w-4 h-4" />
-                <span>Save All About Content &amp; Images</span>
-              </>
-            )}
+            {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+            <span>Publish Changes</span>
           </button>
         </div>
-      </form>
-    </div>
+      )}
+    </form>
   );
 }

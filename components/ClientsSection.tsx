@@ -2,7 +2,7 @@
 
 import React, { useState, useMemo } from "react";
 import Image from "next/image";
-import { Sparkles, Building2, ShieldCheck, Check } from "lucide-react";
+import { Sparkles, ShieldCheck } from "lucide-react";
 import { Client } from "@/models";
 
 interface ClientsSectionProps {
@@ -194,7 +194,7 @@ export default function ClientsSection({ clients = [] }: ClientsSectionProps) {
   return (
     <section
       id="clients"
-      className="py-24 bg-white dark:bg-navy-950 border-b border-slate-200 dark:border-navy-800/80 transition-colors relative overflow-hidden"
+      className="py-14 sm:py-24 bg-white dark:bg-navy-950 border-b border-slate-200 dark:border-navy-800/80 transition-colors relative overflow-hidden"
     >
       {/* Ambient background glow */}
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[380px] bg-red-600/5 dark:bg-red-600/10 blur-[150px] rounded-full pointer-events-none" />
@@ -216,7 +216,7 @@ export default function ClientsSection({ clients = [] }: ClientsSectionProps) {
           </p>
 
           {/* Category Filter Pills */}
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-2">
+          <div className="mt-6 sm:mt-8 w-full flex flex-nowrap overflow-x-auto no-scrollbar sm:flex-wrap items-center justify-start sm:justify-center gap-2 pb-1 sm:pb-0">
             {[
               { id: "all", label: `All Clients (${combinedClients.length})` },
               { id: "energy", label: "Oil, Gas & Energy" },
@@ -228,7 +228,7 @@ export default function ClientsSection({ clients = [] }: ClientsSectionProps) {
                 key={cat.id}
                 type="button"
                 onClick={() => setActiveCategory(cat.id)}
-                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all btn-press ${
+                className={`min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 transition-all btn-press ${
                   activeCategory === cat.id
                     ? "bg-red-600 text-white shadow-md shadow-red-600/25"
                     : "bg-slate-100 dark:bg-navy-900 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-navy-800"
@@ -258,25 +258,25 @@ export default function ClientsSection({ clients = [] }: ClientsSectionProps) {
         </div>
 
         {/* Client Logos Grid - High-End Enterprise Presentation */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 xl:grid-cols-4 gap-5">
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-5">
           {filteredClients.map((client, idx) => {
             const logoUrl = getClientLogo(client);
 
             return (
               <div
                 key={idx}
-                className="p-5 rounded-2xl glass-panel flex flex-col justify-between group hover:border-red-500/50 dark:hover:border-red-500/40 transition-all duration-300 shadow-sm hover:shadow-xl hover:shadow-red-500/10 card-hover bg-white/95 dark:bg-navy-900/80 border border-slate-200 dark:border-navy-800"
+                className="p-3.5 sm:p-5 rounded-2xl glass-panel flex flex-col justify-between group hover:border-red-500/50 dark:hover:border-red-500/40 transition-all duration-300 shadow-sm hover:shadow-xl hover:shadow-red-500/10 card-hover bg-white/95 dark:bg-navy-900/80 border border-slate-200 dark:border-navy-800"
               >
                 {/* Header with Sector Tag */}
-                <div className="flex items-center justify-between gap-2 mb-3">
-                  <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded bg-slate-100 dark:bg-navy-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-navy-700">
+                <div className="flex items-center justify-between gap-1.5 mb-2.5 sm:mb-3">
+                  <span className="text-[9px] sm:text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded bg-slate-100 dark:bg-navy-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-navy-700 truncate">
                     {client.categoryLabel}
                   </span>
-                  <ShieldCheck className="w-3.5 h-3.5 text-red-500" />
+                  <ShieldCheck className="w-3.5 h-3.5 text-red-500 shrink-0" />
                 </div>
 
                 {/* Official Logo Container */}
-                <div className="w-24 h-24 sm:w-28 sm:h-28 mx-auto rounded-2xl bg-white dark:bg-white p-3 border border-slate-200/80 dark:border-slate-200 shadow-sm flex items-center justify-center mb-4 group-hover:scale-105 group-hover:shadow-md transition-all duration-300 shrink-0">
+                <div className="w-20 h-20 sm:w-28 sm:h-28 mx-auto rounded-2xl bg-white dark:bg-white p-2.5 sm:p-3 border border-slate-200/80 dark:border-slate-200 shadow-sm flex items-center justify-center mb-3 sm:mb-4 group-hover:scale-105 group-hover:shadow-md transition-all duration-300 shrink-0">
                   <Image
                     src={logoUrl}
                     alt={`${client.name} official logo`}
@@ -284,7 +284,7 @@ export default function ClientsSection({ clients = [] }: ClientsSectionProps) {
                     height={96}
                     className="object-contain w-full h-full max-h-20"
                     unoptimized
-                    priority
+                    loading="lazy"
                   />
                 </div>
 

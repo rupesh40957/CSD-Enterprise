@@ -106,7 +106,7 @@ export default function AboutBento({ about, settings }: AboutBentoProps) {
   return (
     <section
       id="about"
-      className="py-24 bg-white dark:bg-navy-950 border-b border-slate-200 dark:border-navy-800/80 transition-colors relative overflow-hidden"
+      className="py-14 sm:py-24 bg-white dark:bg-navy-950 border-b border-slate-200 dark:border-navy-800/80 transition-colors relative overflow-hidden"
     >
       {/* Background Ambient Glow */}
       <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[700px] h-[700px] bg-red-600/5 dark:bg-red-600/10 rounded-full blur-3xl pointer-events-none" />
@@ -137,39 +137,49 @@ export default function AboutBento({ about, settings }: AboutBentoProps) {
             </p>
 
             {/* Navigation Tabs for About Deep-Dive */}
-            <div className="mt-8 flex items-center gap-1.5 bg-slate-100 dark:bg-navy-900 p-1.5 rounded-2xl border border-slate-200 dark:border-navy-800 shadow-sm">
+            <div
+              role="tablist"
+              aria-label="About CSD Enterprises tabs"
+              className="mt-6 sm:mt-8 w-full sm:w-auto flex flex-nowrap overflow-x-auto no-scrollbar justify-start sm:justify-center items-center gap-1.5 bg-slate-100 dark:bg-navy-900 p-1.5 rounded-2xl border border-slate-200 dark:border-navy-800 shadow-sm"
+            >
               <button
                 type="button"
+                role="tab"
+                aria-selected={activeTab === "overview"}
                 onClick={() => setActiveTab("overview")}
-                className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all btn-press ${
+                className={`min-h-[40px] px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap shrink-0 transition-all btn-press cursor-pointer ${
                   activeTab === "overview"
                     ? "bg-red-600 text-white shadow-md shadow-red-600/25"
                     : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
                 }`}
               >
-                Vision, Mission &amp; Objectives
+                Vision &amp; Mission
               </button>
               <button
                 type="button"
+                role="tab"
+                aria-selected={activeTab === "values"}
                 onClick={() => setActiveTab("values")}
-                className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all btn-press ${
+                className={`min-h-[40px] px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap shrink-0 transition-all btn-press cursor-pointer ${
                   activeTab === "values"
                     ? "bg-red-600 text-white shadow-md shadow-red-600/25"
                     : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
                 }`}
               >
-                Our 9 Core Values
+                Core Values
               </button>
               <button
                 type="button"
+                role="tab"
+                aria-selected={activeTab === "team"}
                 onClick={() => setActiveTab("team")}
-                className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all btn-press ${
+                className={`min-h-[40px] px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap shrink-0 transition-all btn-press cursor-pointer ${
                   activeTab === "team"
                     ? "bg-red-600 text-white shadow-md shadow-red-600/25"
                     : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
                 }`}
               >
-                Management &amp; Employees
+                Management &amp; Team
               </button>
             </div>
           </div>
@@ -177,39 +187,41 @@ export default function AboutBento({ about, settings }: AboutBentoProps) {
 
         {/* TAB 1: OVERVIEW & PRIMARY OBJECTIVES */}
         {activeTab === "overview" && (
-          <div className="space-y-10">
-            {/* 3 Pillar Cards: Vision, Mission, Objectives */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="space-y-8 sm:space-y-10">
+            {/* 3 Pillar Cards: Swipeable on mobile, Grid on md+ */}
+            <div className="flex overflow-x-auto snap-x-mandatory no-scrollbar -mx-4 px-4 gap-4 pb-2 md:mx-0 md:px-0 md:grid md:grid-cols-3 md:gap-6">
               {/* Card 1: Formation & Vision */}
-              <div className="p-8 rounded-3xl glass-panel border border-slate-200 dark:border-navy-800 bg-white/80 dark:bg-navy-900/60 shadow-md flex flex-col justify-between card-hover">
+              <div className="w-[84vw] max-w-[330px] shrink-0 snap-start md:w-auto md:max-w-none p-5 sm:p-8 rounded-3xl glass-panel border border-slate-200 dark:border-navy-800 bg-white/80 dark:bg-navy-900/60 shadow-md flex flex-col justify-between card-hover">
                 <div>
                   <div className="w-12 h-12 rounded-2xl bg-red-500/10 text-red-600 dark:text-red-400 flex items-center justify-center mb-5 border border-red-500/20">
                     <Radio className="w-6 h-6" />
                   </div>
                   <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-red-600 dark:text-red-400">
-                    ESTABLISHED 2019
+                    {about?.experienceBadge || "ESTABLISHED 2019"}
                   </span>
                   <h3 className="text-xl font-black text-navy-950 dark:text-white mt-1 mb-3">
-                    System Integration &amp; Vision
+                    {about?.visionTitle || "System Integration & Vision"}
                   </h3>
                   <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                    Formed in 2019 to provide seamless connectivity with various media, essential SCADA data, and
-                    hydrometrology telemetry to reputed firms, institutions, and government bodies nationwide.
+                    {about?.visionDescription ||
+                      "Formed in 2019 to provide seamless connectivity with various media, essential SCADA data, and hydrometrology telemetry to reputed firms, institutions, and government bodies nationwide."}
                   </p>
                 </div>
                 <div className="mt-6 pt-4 border-t border-slate-100 dark:border-navy-800 text-[11px] text-slate-500 font-semibold flex items-center gap-1.5">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-500" />
-                  <span>Offshore &amp; Onshore Deployments</span>
+                  <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
+                  <span>
+                    {about?.statsOffshore ? `${about.statsOffshore}: ${about.statsOffshoreSub}` : "Offshore & Onshore Deployments"}
+                  </span>
                 </div>
               </div>
 
               {/* Card 2: Our Mission */}
-              <div className="p-8 rounded-3xl glass-panel border border-slate-200 dark:border-navy-800 bg-white/80 dark:bg-navy-900/60 shadow-md flex flex-col justify-between card-hover">
+              <div className="w-[84vw] max-w-[330px] shrink-0 snap-start md:w-auto md:max-w-none p-5 sm:p-8 rounded-3xl glass-panel border border-slate-200 dark:border-navy-800 bg-white/80 dark:bg-navy-900/60 shadow-md flex flex-col justify-between card-hover">
                 <div>
-                  <div className="w-12 h-12 rounded-2xl bg-blue-500/10 text-blue-600 dark:text-cyan-400 flex items-center justify-center mb-5 border border-blue-500/20">
+                  <div className="w-12 h-12 rounded-2xl bg-red-500/10 text-red-600 dark:text-red-400 flex items-center justify-center mb-5 border border-red-500/20">
                     <Target className="w-6 h-6" />
                   </div>
-                  <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-blue-600 dark:text-cyan-400">
+                  <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-red-600 dark:text-red-400">
                     OUR MISSION
                   </span>
                   <h3 className="text-xl font-black text-navy-950 dark:text-white mt-1 mb-3">
@@ -221,13 +233,15 @@ export default function AboutBento({ about, settings }: AboutBentoProps) {
                   </p>
                 </div>
                 <div className="mt-6 pt-4 border-t border-slate-100 dark:border-navy-800 text-[11px] text-slate-500 font-semibold flex items-center gap-1.5">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-500" />
-                  <span>Long-term Trust &amp; SLA Commitment</span>
+                  <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
+                  <span>
+                    {about?.statsOnshore ? `${about.statsOnshore}: ${about.statsOnshoreSub}` : "Long-term Trust & SLA Commitment"}
+                  </span>
                 </div>
               </div>
 
               {/* Card 3: Key Turnkey Activities & AMC */}
-              <div className="p-8 rounded-3xl glass-panel border border-slate-200 dark:border-navy-800 bg-white/80 dark:bg-navy-900/60 shadow-md flex flex-col justify-between card-hover">
+              <div className="w-[84vw] max-w-[330px] shrink-0 snap-start md:w-auto md:max-w-none p-5 sm:p-8 rounded-3xl glass-panel border border-slate-200 dark:border-navy-800 bg-white/80 dark:bg-navy-900/60 shadow-md flex flex-col justify-between card-hover">
                 <div>
                   <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mb-5 border border-emerald-500/20">
                     <Workflow className="w-6 h-6" />
@@ -244,14 +258,44 @@ export default function AboutBento({ about, settings }: AboutBentoProps) {
                   </p>
                 </div>
                 <div className="mt-6 pt-4 border-t border-slate-100 dark:border-navy-800 text-[11px] text-slate-500 font-semibold flex items-center gap-1.5">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+                  <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
                   <span>24*7 Preventive &amp; Breakdown AMC</span>
                 </div>
               </div>
             </div>
 
+            {/* Admin-synced Visual Cards Grid (when configured via AboutManager) */}
+            {about?.cards && about.cards.length > 0 && (
+              <div className="flex overflow-x-auto snap-x-mandatory no-scrollbar -mx-4 px-4 gap-3.5 pb-2 sm:mx-0 sm:px-0 sm:grid sm:grid-cols-2 lg:grid-cols-3 sm:gap-5">
+                {about.cards.map((card, idx) => (
+                  <div
+                    key={card.id || idx}
+                    className="w-[82vw] max-w-[310px] shrink-0 snap-start sm:w-auto sm:max-w-none p-4 sm:p-5 rounded-2xl glass-panel border border-slate-200 dark:border-navy-800 bg-white/85 dark:bg-navy-900/70 flex items-start gap-3.5 sm:gap-4 card-hover"
+                  >
+                    <div className="relative w-16 h-16 rounded-full overflow-hidden border-2 border-red-500/30 bg-white dark:bg-navy-950 shrink-0 shadow-sm">
+                      <Image
+                        src={card.image || "/images/about/establishment.jpg"}
+                        alt={card.title}
+                        fill
+                        sizes="64px"
+                        className="object-cover"
+                      />
+                    </div>
+                    <div className="min-w-0">
+                      <h4 className="text-sm font-bold text-navy-950 dark:text-white mb-1">
+                        {card.title}
+                      </h4>
+                      <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed line-clamp-3">
+                        {card.description}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
             {/* Primary Objectives Box (Exact from PDF Page 2 & 3) */}
-            <div className="p-8 rounded-3xl bg-gradient-to-br from-slate-900 via-navy-950 to-slate-900 text-white shadow-xl border border-slate-800 relative overflow-hidden">
+            <div className="p-5 sm:p-8 rounded-3xl bg-gradient-to-br from-slate-900 via-navy-950 to-slate-900 text-white shadow-xl border border-slate-800 relative overflow-hidden">
               <div className="absolute right-0 top-0 w-96 h-96 bg-red-600/10 rounded-full blur-3xl pointer-events-none" />
               <div className="relative z-10 max-w-4xl">
                 <span className="text-xs font-mono font-bold text-red-400 uppercase tracking-widest block mb-2">
@@ -309,7 +353,7 @@ export default function AboutBento({ about, settings }: AboutBentoProps) {
               </p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            <div className="flex overflow-x-auto snap-x-mandatory no-scrollbar -mx-4 px-4 gap-3.5 pb-2 md:mx-0 md:px-0 md:grid md:grid-cols-2 lg:grid-cols-3 md:gap-5">
               {((about?.coreValues && about.coreValues.length > 0)
                 ? about.coreValues
                 : OFFICIAL_CORE_VALUES
@@ -322,7 +366,7 @@ export default function AboutBento({ about, settings }: AboutBentoProps) {
                 return (
                   <div
                     key={val.title}
-                    className="p-6 rounded-2xl glass-panel border border-slate-200 dark:border-navy-800 bg-white/90 dark:bg-navy-900/70 shadow-sm hover:shadow-xl hover:border-red-500/40 transition-all duration-300 card-hover flex flex-col justify-between"
+                    className="w-[80vw] max-w-[300px] shrink-0 snap-start md:w-auto md:max-w-none p-5 sm:p-6 rounded-2xl glass-panel border border-slate-200 dark:border-navy-800 bg-white/90 dark:bg-navy-900/70 shadow-sm hover:shadow-xl hover:border-red-500/40 transition-all duration-300 card-hover flex flex-col justify-between"
                   >
                     <div>
                       <div className="flex items-center justify-between mb-4">
@@ -336,6 +380,11 @@ export default function AboutBento({ about, settings }: AboutBentoProps) {
                       <h4 className="text-base font-bold text-navy-950 dark:text-white mb-2">
                         {val.title}
                       </h4>
+                      {"highlight" in val && val.highlight && (
+                        <span className="inline-block text-[10px] font-bold uppercase tracking-wider text-red-600 dark:text-red-400 mb-1.5">
+                          {val.highlight}
+                        </span>
+                      )}
                       <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
                         {val.description}
                       </p>
@@ -351,7 +400,7 @@ export default function AboutBento({ about, settings }: AboutBentoProps) {
         {activeTab === "team" && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             <div className="lg:col-span-7 space-y-6">
-              <div className="p-8 rounded-3xl glass-panel border border-slate-200 dark:border-navy-800 bg-white/80 dark:bg-navy-900/70 shadow-lg">
+              <div className="p-5 sm:p-8 rounded-3xl glass-panel border border-slate-200 dark:border-navy-800 bg-white/80 dark:bg-navy-900/70 shadow-lg">
                 <span className="text-xs font-mono font-bold text-red-600 dark:text-red-400 uppercase tracking-wider block mb-2">
                   PEOPLE &amp; ETHOS
                 </span>

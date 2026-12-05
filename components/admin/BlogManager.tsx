@@ -1,23 +1,40 @@
-
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback, useMemo } from "react";
 import Image from "next/image";
-import { Plus, Edit2, Trash2, Save, X, FileText, CheckCircle2, AlertCircle, RefreshCw } from "lucide-react";
+import Link from "next/link";
+import {
+  Plus,
+  Edit2,
+  Trash2,
+  Save,
+  FileText,
+  ExternalLink,
+  Loader2,
+  Eye,
+  EyeOff,
+  X,
+  PenLine,
+} from "lucide-react";
 import { BlogPost } from "@/models";
 import ImageUploader from "./ImageUploader";
-import { formatDate } from "@/lib/utils";
+import { formatShortDate, slugify } from "@/lib/utils";
+import { AdminPageHeader, AdminModal, AdminEmptyState, useAdminFeedback } from "./ui";
 
 export default function BlogManager() {
+  const { toast, confirm } = useAdminFeedback();
   const [posts, setPosts] = useState<BlogPost[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [feedback, setFeedback] = useState<{ type: "success" | "error"; message: string } | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
   const [editing, setEditing] = useState<BlogPost | null>(null);
   const [isNew, setIsNew] = useState(false);
-  const [tagsStr, setTagsStr] = useState("");
+  const [tagInput, setTagInput] = useState("");
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"all" | "published" | "draft">("all");
+  const [editorMode, setEditorMode] = useState<"write" | "preview">("write");
+  const [slugTouched, setSlugTouched] = useState(false);
 
-  const fetchPosts = async () => {
-    setLoading(true);
+  const fetchPosts = useCallback(async () => {
     try {
       const res = await fetch("/api/blog");
       if (res.ok) {
@@ -25,17 +42,22 @@ export default function BlogManager() {
         setPosts(data.posts || []);
       }
     } catch {
-      setFeedback({ type: "error", message: "Failed to load posts." });
+      toast.error("Failed to load technical bulletins.");
     } finally {
       setLoading(false);
     }
-  };
+  }, [toast]);
 
   useEffect(() => {
-    fetchPosts();
-  }, []);
+    const id = setTimeout(() => {
+      void fetchPosts();
+    }, 0);
+    return () => clearTimeout(id);
+  }, [fetchPosts]);
 
   const handleOpenNew = () => {
+    setSlugTouched(false);
+    setEditorMode("write");
     setEditing({
       title: "",
       slug: "",
@@ -51,28 +73,64 @@ export default function BlogManager() {
       featured: true,
       isPublished: true,
     });
-    setTagsStr("");
+    setTagInput("");
     setIsNew(true);
   };
 
   const handleOpenEdit = (post: BlogPost) => {
-    setEditing(post);
-    setTagsStr((post.tags || []).join(", "));
+    setSlugTouched(Boolean(post.slug));
+    setEditorMode("write");
+    setEditing({
+      ...post,
+      tags: post.tags || [],
+    });
+    setTagInput("");
     setIsNew(false);
+  };
+
+  const addTag = (raw: string) => {
+    if (!editing) return;
+    const parts = raw
+      .split(",")
+      .map((t) => t.trim())
+      .filter(Boolean);
+    if (parts.length === 0) return;
+    setEditing({
+      ...editing,
+      tags: Array.from(new Set([...(editing.tags || []), ...parts])),
+    });
+    setTagInput("");
+  };
+
+  const removeTag = (index: number) => {
+    if (!editing) return;
+    setEditing({
+      ...editing,
+      tags: (editing.tags || []).filter((_, i) => i !== index),
+    });
   };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editing) return;
+    setSaving(true);
 
-    const tags = tagsStr
-      .split(",")
-      .map((t) => t.trim())
-      .filter(Boolean);
+    const finalTags = tagInput.trim()
+      ? Array.from(
+          new Set([
+            ...(editing.tags || []),
+            ...tagInput
+              .split(",")
+              .map((t) => t.trim())
+              .filter(Boolean),
+          ])
+        )
+      : editing.tags || [];
 
     const payload = {
       ...editing,
-      tags,
+      slug: editing.slug?.trim() ? slugify(editing.slug) : slugify(editing.title),
+      tags: finalTags,
     };
 
     try {
@@ -85,279 +143,499 @@ export default function BlogManager() {
 
       const data = await res.json();
       if (res.ok) {
-        setFeedback({ type: "success", message: `Article ${isNew ? "published" : "updated"} successfully!` });
+        toast.success(`Bulletin ${isNew ? "published" : "updated"} successfully!`);
         setEditing(null);
         fetchPosts();
       } else {
-        setFeedback({ type: "error", message: data.error || "Save failed." });
+        toast.error(data.error || "Save failed.");
       }
     } catch {
-      setFeedback({ type: "error", message: "Network error while saving." });
+      toast.error("Network error while saving article.");
+    } finally {
+      setSaving(false);
     }
   };
 
-  const handleDelete = async (id?: string) => {
-    if (!id || !confirm("Are you sure you want to delete this article?")) return;
+  const handleTogglePublished = async (post: BlogPost) => {
+    try {
+      const res = await fetch("/api/blog", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...post, isPublished: !post.isPublished }),
+      });
+      if (res.ok) {
+        toast.success(post.isPublished ? "Moved to Drafts." : "Bulletin published live.");
+        fetchPosts();
+      }
+    } catch {
+      toast.error("Status toggle failed.");
+    }
+  };
+
+  const handleDelete = async (post: BlogPost) => {
+    if (!post._id) return;
+    const ok = await confirm({
+      title: "Delete Technical Bulletin?",
+      message: `Permanently delete "${post.title}"?`,
+      confirmLabel: "Delete Article",
+      variant: "danger",
+    });
+    if (!ok) return;
 
     try {
-      const res = await fetch(`/api/blog?id=${id}`, { method: "DELETE" });
+      const res = await fetch(`/api/blog?id=${String(post._id)}`, { method: "DELETE" });
       if (res.ok) {
-        setFeedback({ type: "success", message: "Article deleted successfully." });
+        toast.success("Article deleted.");
         fetchPosts();
       } else {
-        setFeedback({ type: "error", message: "Delete failed." });
+        toast.error("Delete failed.");
       }
     } catch {
-      setFeedback({ type: "error", message: "Network error during delete." });
+      toast.error("Network error during delete.");
     }
   };
+
+  const filteredPosts = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return posts.filter((p) => {
+      const matchesStatus =
+        statusFilter === "all" ||
+        (statusFilter === "published" && p.isPublished) ||
+        (statusFilter === "draft" && !p.isPublished);
+      const matchesSearch =
+        !q ||
+        p.title.toLowerCase().includes(q) ||
+        p.category.toLowerCase().includes(q) ||
+        p.excerpt.toLowerCase().includes(q);
+      return matchesStatus && matchesSearch;
+    });
+  }, [posts, search, statusFilter]);
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-xl font-bold text-navy-950 dark:text-white">
-            Technical Bulletins &amp; Articles
-          </h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            Publish engineering whitepapers, SCADA safety articles, and company insights.
-          </p>
-        </div>
+      <AdminPageHeader
+        title="Technical Bulletins & Articles"
+        subtitle="Publish engineering field notes, automation insights, and deployment briefings."
+        count={posts.length}
+        countLabel="articles"
+        liveHref="/blog"
+        onRefresh={() => {
+          setLoading(true);
+          void fetchPosts();
+        }}
+        refreshing={loading}
+        primaryAction={{
+          label: "Write Article",
+          icon: <Plus className="w-4 h-4" />,
+          onClick: handleOpenNew,
+        }}
+        search={{
+          value: search,
+          onChange: setSearch,
+          placeholder: "Search articles by title, category, or excerpt...",
+        }}
+        filters={
+          <div className="flex items-center gap-1.5">
+            {(["all", "published", "draft"] as const).map((status) => (
+              <button
+                key={status}
+                type="button"
+                onClick={() => setStatusFilter(status)}
+                className={`px-3 py-1.5 rounded-xl text-xs font-semibold capitalize transition-colors ${
+                  statusFilter === status
+                    ? "bg-red-600 text-white"
+                    : "bg-slate-100 dark:bg-navy-950 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-navy-800"
+                }`}
+              >
+                {status}
+              </button>
+            ))}
+          </div>
+        }
+      />
 
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={fetchPosts}
-            disabled={loading}
-            className="p-2.5 rounded-xl border border-slate-200 dark:border-navy-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-navy-900"
-          >
-            <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
-          </button>
-          <button
-            type="button"
-            onClick={handleOpenNew}
-            className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold text-navy-950 bg-cyan-400 hover:bg-cyan-300 shadow-sm transition-all"
-          >
-            <Plus className="w-4 h-4" />
-            <span>New Article</span>
-          </button>
+      {loading ? (
+        <div className="flex justify-center py-14">
+          <Loader2 className="w-8 h-8 text-red-600 animate-spin" />
         </div>
-      </div>
+      ) : filteredPosts.length === 0 ? (
+        <AdminEmptyState
+          icon={<FileText className="w-6 h-6" />}
+          title="No technical bulletins found"
+          description="Write field notes and whitepapers to build authority with industrial buyers."
+          actionLabel="Write First Article"
+          actionIcon={<Plus className="w-4 h-4" />}
+          onAction={handleOpenNew}
+        />
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {filteredPosts.map((post, idx) => (
+            <div
+              key={post._id ? String(post._id) : idx}
+              className="bg-white dark:bg-navy-900 rounded-2xl border border-slate-200 dark:border-navy-800 p-5 flex flex-col justify-between shadow-sm"
+            >
+              <div className="space-y-3">
+                <div className="relative h-36 rounded-xl overflow-hidden bg-slate-900 border border-slate-200 dark:border-navy-800">
+                  {post.coverImage && (
+                    <Image
+                      src={post.coverImage}
+                      alt={post.title}
+                      fill
+                      sizes="(max-width: 768px) 100vw, 33vw"
+                      className="object-cover"
+                    />
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => handleTogglePublished(post)}
+                    className={`absolute top-2.5 right-2.5 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+                      post.isPublished
+                        ? "bg-emerald-500 text-white"
+                        : "bg-amber-400 text-navy-950"
+                    }`}
+                  >
+                    {post.isPublished ? <Eye className="w-3 h-3" /> : <EyeOff className="w-3 h-3" />}
+                    {post.isPublished ? "Published" : "Draft"}
+                  </button>
+                </div>
 
-      {feedback && (
-        <div
-          className={`p-3.5 rounded-xl text-xs flex items-center gap-2.5 animate-in fade-in ${feedback.type === "success"
-              ? "bg-emerald-500/10 border border-emerald-500/30 text-emerald-700 dark:text-emerald-400"
-              : "bg-rose-500/10 border border-rose-500/30 text-rose-700 dark:text-rose-400"
-            }`}
-        >
-          {feedback.type === "success" ? (
-            <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-500" />
-          ) : (
-            <AlertCircle className="w-4 h-4 shrink-0 text-rose-500" />
-          )}
-          <span>{feedback.message}</span>
+                <div className="flex items-center gap-2 text-[11px] font-bold text-red-600 dark:text-red-400">
+                  <span>{post.category}</span>
+                  <span className="text-slate-300 dark:text-slate-600">•</span>
+                  <span className="text-slate-500 dark:text-slate-400 font-medium">{post.readTime}</span>
+                </div>
+
+                <h3 className="font-bold text-base text-navy-950 dark:text-white line-clamp-2 leading-snug">
+                  {post.title}
+                </h3>
+
+                <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-2">
+                  {post.excerpt}
+                </p>
+              </div>
+
+              <div className="pt-4 mt-4 border-t border-slate-100 dark:border-navy-800 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="text-[11px] text-slate-400 truncate">
+                    {formatShortDate(post.publishedAt)}
+                  </span>
+                  {post.slug && post.isPublished && (
+                    <Link
+                      href={`/blog/${post.slug}`}
+                      target="_blank"
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-red-600 dark:text-red-400 hover:underline shrink-0"
+                    >
+                      <ExternalLink className="w-3 h-3" /> Read
+                    </Link>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => handleOpenEdit(post)}
+                    className="p-1.5 rounded-lg border border-slate-200 dark:border-navy-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-navy-800"
+                    title="Edit Post"
+                  >
+                    <Edit2 className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDelete(post)}
+                    className="p-1.5 rounded-lg border border-slate-200 dark:border-navy-700 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40"
+                    title="Delete Post"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          ))}
         </div>
       )}
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {posts.map((post) => (
-          <div
-            key={post.slug || String(post._id)}
-            className="p-6 rounded-2xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-navy-800 shadow-sm flex flex-col justify-between"
-          >
-            <div className="space-y-3">
-              <div className="relative h-40 w-full rounded-xl overflow-hidden bg-navy-950">
-                <Image
-                  src={post.coverImage || "/images/industrial-facility.jpg"}
-                  alt={post.title}
-                  fill
-                  className="object-cover opacity-85"
-                />
-                <div className="absolute top-2 left-2 px-2 py-0.5 rounded text-[10px] font-bold bg-navy-900/90 text-cyan-400">
-                  {post.category}
-                </div>
-                <div className="absolute top-2 right-2 px-2 py-0.5 rounded text-[10px] font-bold bg-navy-900/90 text-slate-300">
-                  {post.isPublished ? "Published" : "Draft"}
-                </div>
-              </div>
-
-              <h3 className="font-extrabold text-base text-navy-950 dark:text-white line-clamp-2">
-                {post.title}
-              </h3>
-              <p className="text-xs text-slate-600 dark:text-slate-300 line-clamp-3">
-                {post.excerpt}
-              </p>
-              <div className="text-[11px] text-slate-400">
-                By {post.author} • {formatDate(post.publishedAt)}
-              </div>
-            </div>
-
-            <div className="pt-4 mt-4 border-t border-slate-200 dark:border-navy-800 flex items-center justify-between">
-              <span className="text-[10px] text-slate-400">{post.readTime || "5 min"}</span>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => handleOpenEdit(post)}
-                  className="p-2 rounded-lg bg-slate-100 dark:bg-navy-800 text-slate-700 dark:text-slate-300 hover:text-cyan-500"
-                >
-                  <Edit2 className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleDelete(post._id ? String(post._id) : undefined)}
-                  className="p-2 rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-500/20"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            </div>
-          </div>
-        ))}
-      </div>
-
       {editing && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-          <div className="bg-white dark:bg-navy-900 border border-slate-200 dark:border-cyan-500/30 rounded-2xl max-w-2xl w-full p-6 shadow-2xl relative max-h-[90vh] overflow-y-auto">
-            <button
-              onClick={() => setEditing(null)}
-              type="button"
-              className="absolute top-4 right-4 p-2 text-slate-400 hover:text-white"
-            >
-              <X className="w-5 h-5" />
-            </button>
-
-            <h3 className="text-lg font-bold text-navy-950 dark:text-white mb-4">
-              {isNew ? "Write Technical Article" : "Edit Article"}
-            </h3>
-
-            <form onSubmit={handleSave} className="space-y-4">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Article Title *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={editing.title}
-                  onChange={(e) => setEditing({ ...editing, title: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-800 dark:text-white focus:outline-none focus:border-cyan-500"
-                />
+        <AdminModal
+          title={isNew ? "Publish Technical Article" : "Edit Technical Article"}
+          subtitle="Switch between Write and Preview modes before saving live."
+          icon={<FileText className="w-4 h-4" />}
+          maxWidth="4xl"
+          onClose={() => setEditing(null)}
+        >
+          <form onSubmit={handleSave} className="p-6 space-y-5">
+            {/* Write / Preview Toggle */}
+            <div className="flex items-center justify-between border-b border-slate-200 dark:border-navy-800 pb-3">
+              <div className="inline-flex p-1 rounded-xl bg-slate-100 dark:bg-navy-950 border border-slate-200 dark:border-navy-800">
+                <button
+                  type="button"
+                  onClick={() => setEditorMode("write")}
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                    editorMode === "write"
+                      ? "bg-white dark:bg-navy-800 text-navy-950 dark:text-white shadow-sm"
+                      : "text-slate-500 hover:text-navy-950 dark:hover:text-white"
+                  }`}
+                >
+                  <PenLine className="w-3.5 h-3.5" /> Write
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setEditorMode("preview")}
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                    editorMode === "preview"
+                      ? "bg-white dark:bg-navy-800 text-navy-950 dark:text-white shadow-sm"
+                      : "text-slate-500 hover:text-navy-950 dark:hover:text-white"
+                  }`}
+                >
+                  <Eye className="w-3.5 h-3.5" /> Preview
+                </button>
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
+              <span className="text-xs text-slate-400">
+                Word count: {editing.content.trim() ? editing.content.trim().split(/\s+/).length : 0}
+              </span>
+            </div>
+
+            {editorMode === "preview" ? (
+              <div className="rounded-2xl border border-slate-200 dark:border-navy-800 bg-slate-50 dark:bg-navy-950 p-6 space-y-4">
+                {editing.coverImage && (
+                  <div className="relative h-56 rounded-xl overflow-hidden bg-slate-900">
+                    <Image
+                      src={editing.coverImage}
+                      alt={editing.title || "Article cover"}
+                      fill
+                      sizes="(max-width: 768px) 100vw, 700px"
+                      className="object-cover"
+                    />
+                  </div>
+                )}
+                <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-red-600 dark:text-red-400">
+                  <span>{editing.category}</span>
+                  <span className="text-slate-400">•</span>
+                  <span className="text-slate-500">{editing.readTime}</span>
+                  <span className="text-slate-400">•</span>
+                  <span className="text-slate-500">{editing.author}</span>
+                </div>
+                <h1 className="text-2xl font-extrabold text-navy-950 dark:text-white">
+                  {editing.title || "Untitled Article"}
+                </h1>
+                {editing.excerpt && (
+                  <p className="text-sm text-slate-600 dark:text-slate-300 font-medium border-l-2 border-red-600 pl-3">
+                    {editing.excerpt}
+                  </p>
+                )}
+                <div className="rich-text text-sm text-slate-700 dark:text-slate-300 space-y-3 whitespace-pre-line">
+                  {editing.content || "Start writing content to preview it here."}
+                </div>
+              </div>
+            ) : (
+              <>
+                <ImageUploader
+                  label="Article Cover Image *"
+                  required
+                  aspectRatio="video"
+                  value={editing.coverImage}
+                  onChange={(url) => setEditing({ ...editing, coverImage: url })}
+                />
+
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                    Category *
+                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
+                    Article Title *
                   </label>
                   <input
                     type="text"
                     required
-                    value={editing.category}
-                    onChange={(e) => setEditing({ ...editing, category: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-800 dark:text-white focus:outline-none focus:border-cyan-500"
+                    value={editing.title}
+                    onChange={(e) => {
+                      const nextTitle = e.target.value;
+                      setEditing((prev) =>
+                        prev
+                          ? {
+                              ...prev,
+                              title: nextTitle,
+                              slug: slugTouched ? prev.slug : slugify(nextTitle),
+                            }
+                          : null
+                      );
+                    }}
+                    placeholder="e.g. Designing Zero-Downtime Redundant PLC Rings in Refineries"
+                    className="w-full px-3.5 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-700 focus:outline-none focus:border-red-500"
                   />
                 </div>
+
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                    Estimated Read Time
+                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
+                    URL Slug (/blog/<span className="text-red-600 font-mono">{editing.slug || "slug"}</span>)
                   </label>
                   <input
                     type="text"
-                    value={editing.readTime || ""}
-                    onChange={(e) => setEditing({ ...editing, readTime: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-800 dark:text-white focus:outline-none focus:border-cyan-500"
+                    value={editing.slug}
+                    onChange={(e) => {
+                      setSlugTouched(true);
+                      setEditing({ ...editing, slug: e.target.value });
+                    }}
+                    className="w-full px-3.5 py-2 rounded-xl text-xs font-mono bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-700 focus:outline-none focus:border-red-500"
                   />
                 </div>
-              </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Summary / Excerpt *
-                </label>
-                <textarea
-                  rows={2}
-                  required
-                  value={editing.excerpt}
-                  onChange={(e) => setEditing({ ...editing, excerpt: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-800 dark:text-white focus:outline-none focus:border-cyan-500 resize-none"
-                />
-              </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
+                      Category *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={editing.category}
+                      onChange={(e) => setEditing({ ...editing, category: e.target.value })}
+                      className="w-full px-3.5 py-2 rounded-xl text-sm bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-700 focus:outline-none focus:border-red-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
+                      Author Name *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={editing.author}
+                      onChange={(e) => setEditing({ ...editing, author: e.target.value })}
+                      className="w-full px-3.5 py-2 rounded-xl text-sm bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-700 focus:outline-none focus:border-red-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
+                      Read Time *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={editing.readTime}
+                      onChange={(e) => setEditing({ ...editing, readTime: e.target.value })}
+                      placeholder="4 min read"
+                      className="w-full px-3.5 py-2 rounded-xl text-sm bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-700 focus:outline-none focus:border-red-500"
+                    />
+                  </div>
+                </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Full Article Body *
-                </label>
-                <textarea
-                  rows={6}
-                  required
-                  value={editing.content}
-                  onChange={(e) => setEditing({ ...editing, content: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-800 dark:text-white focus:outline-none focus:border-cyan-500 font-mono text-xs"
-                />
-              </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
+                    Summary Excerpt *
+                  </label>
+                  <textarea
+                    rows={2}
+                    required
+                    value={editing.excerpt}
+                    onChange={(e) => setEditing({ ...editing, excerpt: e.target.value })}
+                    className="w-full px-3.5 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-700 focus:outline-none focus:border-red-500"
+                  />
+                </div>
 
-              <ImageUploader
-                label="Article Cover Image"
-                value={editing.coverImage}
-                onChange={(url) => setEditing({ ...editing, coverImage: url })}
-                required
-                helperText="Upload feature photograph or illustration for the bulletin (e.g. 1200x630)"
-                aspectRatio="banner"
-              />
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
+                    Article Body *
+                  </label>
+                  <textarea
+                    rows={7}
+                    required
+                    value={editing.content}
+                    onChange={(e) => setEditing({ ...editing, content: e.target.value })}
+                    placeholder="Write full article content..."
+                    className="w-full px-3.5 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-700 focus:outline-none focus:border-red-500 font-sans"
+                  />
+                </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Tags (Comma-separated)
-                </label>
-                <input
-                  type="text"
-                  value={tagsStr}
-                  onChange={(e) => setTagsStr(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-800 dark:text-white focus:outline-none focus:border-cyan-500"
-                />
-              </div>
+                {/* Tags Chips Builder */}
+                <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-navy-950/70 border border-slate-200 dark:border-navy-800 space-y-2.5">
+                  <label className="block text-xs font-bold text-navy-950 dark:text-white">
+                    Topic Tags ({(editing.tags || []).length})
+                  </label>
+                  <div className="flex gap-1.5">
+                    <input
+                      type="text"
+                      value={tagInput}
+                      onChange={(e) => setTagInput(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          addTag(tagInput);
+                        }
+                      }}
+                      placeholder="Add tag (e.g. SCADA, ATEX, Modbus) and press Enter"
+                      className="flex-1 min-w-0 px-3 py-1.5 rounded-lg text-xs bg-white dark:bg-navy-900 border border-slate-200 dark:border-navy-700 focus:outline-none focus:border-red-500"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => addTag(tagInput)}
+                      className="px-3 py-1.5 rounded-lg bg-red-600 text-white text-xs font-semibold hover:bg-red-700"
+                    >
+                      Add
+                    </button>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {(editing.tags || []).map((tag, idx) => (
+                      <span
+                        key={idx}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white dark:bg-navy-900 border border-slate-200 dark:border-navy-700 text-xs"
+                      >
+                        {tag}
+                        <button
+                          type="button"
+                          onClick={() => removeTag(idx)}
+                          className="text-slate-400 hover:text-red-600"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              </>
+            )}
 
-              <div className="flex items-center gap-6 pt-2">
-                <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-300">
+            <div className="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-slate-200 dark:border-navy-800">
+              <div className="flex items-center gap-5">
+                <label className="flex items-center gap-2 text-sm cursor-pointer">
                   <input
                     type="checkbox"
                     checked={editing.isPublished}
-                    onChange={(e) => setEditing({ ...editing, isPublished: e.target.checked })}
-                    className="rounded text-cyan-500"
+                    onChange={(e) =>
+                      setEditing({ ...editing, isPublished: e.target.checked })
+                    }
+                    className="w-4 h-4 rounded accent-red-600"
                   />
-                  <span>Publish Immediately</span>
+                  <span>Publish Live</span>
                 </label>
-                <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-300">
+                <label className="flex items-center gap-2 text-sm cursor-pointer">
                   <input
                     type="checkbox"
                     checked={editing.featured}
                     onChange={(e) => setEditing({ ...editing, featured: e.target.checked })}
-                    className="rounded text-cyan-500"
+                    className="w-4 h-4 rounded accent-red-600"
                   />
-                  <span>Feature on Home Page</span>
+                  <span>Featured</span>
                 </label>
               </div>
 
-              <div className="flex justify-end gap-2 pt-4 border-t border-slate-200 dark:border-navy-800">
+              <div className="flex items-center gap-2.5">
                 <button
                   type="button"
                   onClick={() => setEditing(null)}
-                  className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-navy-800"
+                  className="px-4 py-2 text-sm font-semibold rounded-xl border border-slate-200 dark:border-navy-700 hover:bg-slate-50 dark:hover:bg-navy-800"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="flex items-center gap-2 px-5 py-2 rounded-xl text-xs font-bold text-navy-950 bg-cyan-400 hover:bg-cyan-300"
+                  disabled={saving}
+                  className="inline-flex items-center gap-2 px-5 py-2 text-sm font-semibold rounded-xl bg-red-600 hover:bg-red-700 text-white disabled:opacity-50"
                 >
-                  <Save className="w-4 h-4" />
-                  <span>Save Article</span>
+                  {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+                  <span>Save Bulletin</span>
                 </button>
               </div>
-            </form>
-          </div>
-        </div>
+            </div>
+          </form>
+        </AdminModal>
       )}
     </div>
   );

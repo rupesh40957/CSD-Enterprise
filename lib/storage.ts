@@ -107,3 +107,21 @@ export function getLocalSubscribers(): Subscriber[] {
     return [];
   }
 }
+
+export function deleteLocalSubscriber(idOrEmail: string): boolean {
+  ensureDir();
+  const file = path.join(DATA_DIR, "subscribers_buffer.json");
+  if (!fs.existsSync(file)) return false;
+  try {
+    let items: Subscriber[] = JSON.parse(fs.readFileSync(file, "utf-8"));
+    const before = items.length;
+    items = items.filter(
+      (s) => String(s._id) !== idOrEmail && s.email.toLowerCase() !== idOrEmail.toLowerCase()
+    );
+    if (items.length !== before) {
+      fs.writeFileSync(file, JSON.stringify(items, null, 2));
+      return true;
+    }
+  } catch {}
+  return false;
+}

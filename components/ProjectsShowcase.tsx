@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -12,6 +12,7 @@ import {
   ShieldAlert,
   MapPin,
   ArrowRight,
+  PhoneCall,
 } from "lucide-react";
 import { Project } from "@/models/Project";
 
@@ -23,9 +24,17 @@ export default function ProjectsShowcase({ projects = [] }: ProjectsShowcaseProp
   const [activeCategory, setActiveCategory] = useState<string>("All");
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
 
+  useEffect(() => {
+    if (!selectedProject) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setSelectedProject(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [selectedProject]);
+
   if (!projects || projects.length === 0) return null;
 
-  // Derive unique categories dynamically
   const categories = ["All", ...Array.from(new Set(projects.map((p) => p.category).filter(Boolean)))];
 
   const filteredProjects = projects.filter((p) => {
@@ -33,12 +42,31 @@ export default function ProjectsShowcase({ projects = [] }: ProjectsShowcaseProp
     return p.category === activeCategory;
   });
 
+  const handleRequestSimilar = (projectTitle: string) => {
+    setSelectedProject(null);
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(
+        new CustomEvent("csd:prefill-rfq", {
+          detail: {
+            solution: "Other Custom Turnkey Integration",
+            note: `Interested in a similar turnkey project deployment to: ${projectTitle}`,
+          },
+        })
+      );
+      const contactEl = document.getElementById("contact");
+      if (contactEl) {
+        const top = contactEl.getBoundingClientRect().top + window.pageYOffset - 76;
+        window.scrollTo({ top, behavior: "smooth" });
+      }
+    }
+  };
+
   return (
-    <section id="projects" className="py-24 bg-slate-50 dark:bg-navy-950/60 border-b border-slate-200 dark:border-navy-800/80">
+    <section id="projects" className="py-14 sm:py-24 bg-slate-50 dark:bg-navy-950/60 border-b border-slate-200 dark:border-navy-800/80">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
-        <div className="flex flex-col items-center text-center max-w-3xl mx-auto mb-14">
-          <span className="px-3.5 py-1 rounded-full text-xs font-semibold tracking-wider uppercase bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border border-cyan-500/20 mb-3">
+        <div className="flex flex-col items-center text-center max-w-3xl mx-auto mb-8 sm:mb-12">
+          <span className="px-3.5 py-1 rounded-full text-xs font-bold tracking-wider uppercase bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/20 mb-3">
             Landmark Integrations
           </span>
           <h2 className="text-3xl sm:text-4xl font-extrabold text-navy-950 dark:text-white tracking-tight">
@@ -50,15 +78,15 @@ export default function ProjectsShowcase({ projects = [] }: ProjectsShowcaseProp
           </p>
 
           {/* Dynamic Category Filter Tabs */}
-          <div className="flex flex-wrap items-center justify-center gap-2 mt-8">
+          <div className="w-full flex flex-nowrap overflow-x-auto no-scrollbar sm:flex-wrap items-center justify-start sm:justify-center gap-2 mt-6 sm:mt-8 pb-1 sm:pb-0">
             {categories.map((cat) => (
               <button
                 key={cat}
                 onClick={() => setActiveCategory(cat)}
                 type="button"
-                className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 border btn-press ${
+                className={`min-h-[40px] px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 transition-all duration-200 border btn-press cursor-pointer ${
                   activeCategory === cat
-                    ? "bg-red-600 text-white dark:bg-red-600 dark:text-white border-red-600 shadow-md shadow-red-600/25"
+                    ? "bg-red-600 text-white border-red-600 shadow-md shadow-red-600/25"
                     : "bg-white dark:bg-navy-900/60 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-navy-800 hover:bg-slate-100 dark:hover:bg-navy-800"
                 }`}
               >
@@ -68,12 +96,12 @@ export default function ProjectsShowcase({ projects = [] }: ProjectsShowcaseProp
           </div>
         </div>
 
-        {/* Projects Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {/* Projects Grid / Mobile Snap Carousel */}
+        <div className="flex overflow-x-auto snap-x-mandatory no-scrollbar -mx-4 px-4 gap-4 pb-3 md:mx-0 md:px-0 md:grid md:grid-cols-2 lg:grid-cols-3 md:gap-6">
           {filteredProjects.map((project) => (
             <div
               key={project.slug || String(project._id)}
-              className="glass-panel rounded-2xl overflow-hidden group hover:border-red-500/40 dark:hover:border-red-500/30 transition-all duration-300 shadow-sm flex flex-col justify-between card-hover"
+              className="w-[84vw] max-w-[330px] shrink-0 snap-start md:w-auto md:max-w-none glass-panel rounded-2xl overflow-hidden group hover:border-red-500/40 dark:hover:border-red-500/40 transition-all duration-300 shadow-sm flex flex-col justify-between card-hover"
             >
               <div>
                 {/* Project Image */}
@@ -83,12 +111,12 @@ export default function ProjectsShowcase({ projects = [] }: ProjectsShowcaseProp
                     alt={project.title}
                     fill
                     sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-                    className="object-cover group-hover:scale-105 transition-transform duration-500 opacity-85"
+                    className="object-cover group-hover:scale-105 transition-transform duration-500 opacity-90"
                   />
 
                   <div className="absolute inset-0 bg-gradient-to-t from-navy-950/90 via-transparent to-transparent" />
                   <div className="absolute top-3 left-3">
-                    <span className="px-2.5 py-1 rounded-md text-[10px] font-bold tracking-wide uppercase bg-navy-900/90 text-cyan-400 border border-cyan-500/30 backdrop-blur-sm">
+                    <span className="px-2.5 py-1 rounded-md text-[10px] font-bold tracking-wide uppercase bg-navy-900/90 text-red-400 border border-red-500/30 backdrop-blur-sm">
                       {project.category}
                     </span>
                   </div>
@@ -96,22 +124,25 @@ export default function ProjectsShowcase({ projects = [] }: ProjectsShowcaseProp
 
                 {/* Card Content */}
                 <div className="p-6">
-                  {/* Client Tag */}
-                  <div className="flex items-center justify-between text-xs font-semibold text-cyan-600 dark:text-cyan-400 mb-2">
-                    <div className="flex items-center gap-1.5">
-                      <Building2 className="w-3.5 h-3.5" />
-                      <span>{project.client}</span>
+                  <div className="flex items-center justify-between text-xs font-semibold text-red-600 dark:text-red-400 mb-2 gap-2">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <Building2 className="w-3.5 h-3.5 shrink-0" />
+                      <span className="truncate">{project.client}</span>
                     </div>
                     {project.location && (
-                      <div className="flex items-center gap-1 text-[11px] text-slate-400">
+                      <div className="flex items-center gap-1 text-[11px] text-slate-400 shrink-0">
                         <MapPin className="w-3 h-3" />
                         <span className="line-clamp-1">{project.location}</span>
                       </div>
                     )}
                   </div>
 
-                  <h3 className="text-lg font-bold text-navy-950 dark:text-white mb-2 line-clamp-2 group-hover:text-cyan-500 dark:group-hover:text-cyan-400 transition-colors">
-                    {project.title}
+                  <h3 className="text-lg font-bold text-navy-950 dark:text-white mb-2 line-clamp-2 group-hover:text-red-600 dark:group-hover:text-red-400 transition-colors">
+                    {project.slug ? (
+                      <Link href={`/projects/${project.slug}`}>{project.title}</Link>
+                    ) : (
+                      project.title
+                    )}
                   </h3>
 
                   <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 line-clamp-3 leading-relaxed mb-4">
@@ -125,17 +156,18 @@ export default function ProjectsShowcase({ projects = [] }: ProjectsShowcaseProp
                 <button
                   onClick={() => setSelectedProject(project)}
                   type="button"
-                  className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-xs font-semibold text-slate-800 dark:text-slate-200 bg-slate-100 hover:bg-slate-200 dark:bg-navy-900 dark:hover:bg-navy-800 border border-slate-200 dark:border-navy-700 transition-colors"
+                  className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-xs font-semibold text-slate-800 dark:text-slate-200 bg-slate-100 hover:bg-slate-200 dark:bg-navy-900 dark:hover:bg-navy-800 border border-slate-200 dark:border-navy-700 transition-colors cursor-pointer"
                 >
-                  <span>View Scope</span>
-                  <ExternalLink className="w-3.5 h-3.5 text-cyan-500" />
+                  <span>Quick Scope</span>
+                  <ExternalLink className="w-3.5 h-3.5 text-red-500" />
                 </button>
                 {project.slug && (
                   <Link
                     href={`/projects/${project.slug}`}
-                    className="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-navy-900 dark:hover:bg-navy-800 border border-slate-200 dark:border-navy-700 text-slate-700 dark:text-slate-300 hover:text-cyan-500"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold shadow-sm transition-colors"
                     title="Open Full Case Study"
                   >
+                    <span>Case Study</span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
                 )}
@@ -143,29 +175,48 @@ export default function ProjectsShowcase({ projects = [] }: ProjectsShowcaseProp
             </div>
           ))}
         </div>
+
+        <div className="mt-10 text-center">
+          <Link
+            href="/projects"
+            className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-red-600 dark:text-red-400 hover:underline"
+          >
+            <span>Explore Full Projects Portfolio</span>
+            <ArrowRight className="w-4 h-4" />
+          </Link>
+        </div>
       </div>
 
-      {/* Interactive Project Scope Modal */}
+      {/* Interactive Project Scope Modal (Bottom Sheet on Mobile) */}
       {selectedProject && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-white dark:bg-navy-900 border border-slate-200 dark:border-cyan-500/30 rounded-2xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl relative overflow-hidden max-h-[90vh] overflow-y-auto">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="project-modal-title"
+          onClick={() => setSelectedProject(null)}
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/65 backdrop-blur-sm animate-in fade-in"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-700 rounded-t-3xl sm:rounded-2xl max-w-2xl w-full p-5 sm:p-8 shadow-2xl relative overflow-hidden max-h-[88dvh] overflow-y-auto mobile-sheet-up"
+          >
             <button
               onClick={() => setSelectedProject(null)}
               type="button"
-              className="absolute top-4 right-4 p-2 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-navy-800"
+              className="absolute top-4 right-4 p-2 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-navy-800 transition-colors"
               aria-label="Close modal"
             >
               <X className="w-5 h-5" />
             </button>
 
-            <div className="flex items-center gap-2 text-xs font-semibold text-cyan-500 mb-2">
+            <div className="flex items-center gap-2 text-xs font-semibold text-red-600 dark:text-red-400 mb-2">
               <Building2 className="w-4 h-4" />
               <span>{selectedProject.client}</span>
               <span className="text-slate-400">•</span>
               <span>{selectedProject.category}</span>
             </div>
 
-            <h3 className="text-xl sm:text-2xl font-extrabold text-navy-950 dark:text-white mb-4">
+            <h3 id="project-modal-title" className="text-xl sm:text-2xl font-extrabold text-navy-950 dark:text-white mb-4 pr-8">
               {selectedProject.title}
             </h3>
 
@@ -183,7 +234,7 @@ export default function ProjectsShowcase({ projects = [] }: ProjectsShowcaseProp
                 </h4>
                 <div className="p-4 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-800">
                   <div className="flex items-start gap-2.5">
-                    <CheckCircle className="w-4 h-4 text-cyan-500 shrink-0 mt-0.5" />
+                    <CheckCircle className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
                     <span>{selectedProject.scope}</span>
                   </div>
                 </div>
@@ -191,19 +242,40 @@ export default function ProjectsShowcase({ projects = [] }: ProjectsShowcaseProp
 
               {selectedProject.location && (
                 <div className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-                  <MapPin className="w-3.5 h-3.5 text-cyan-500" />
+                  <MapPin className="w-3.5 h-3.5 text-red-500" />
                   <span>Deployment Location: {selectedProject.location}</span>
                 </div>
               )}
 
-              <div className="flex items-center gap-4 pt-4 border-t border-slate-200 dark:border-navy-800 text-xs text-slate-500 dark:text-slate-400">
-                <div className="flex items-center gap-1.5">
-                  <Clock className="w-3.5 h-3.5" />
-                  <span>Execution Quality Verified</span>
+              <div className="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-slate-200 dark:border-navy-800">
+                <div className="flex items-center gap-4 text-xs text-slate-500 dark:text-slate-400">
+                  <div className="flex items-center gap-1.5">
+                    <Clock className="w-3.5 h-3.5" />
+                    <span>Execution Quality Verified</span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <ShieldAlert className="w-3.5 h-3.5 text-emerald-500" />
+                    <span>Turnkey On-Site Deployment</span>
+                  </div>
                 </div>
-                <div className="flex items-center gap-1.5">
-                  <ShieldAlert className="w-3.5 h-3.5 text-emerald-500" />
-                  <span>Turnkey On-Site Deployment</span>
+
+                <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center gap-2.5 w-full sm:w-auto justify-end">
+                  {selectedProject.slug && (
+                    <Link
+                      href={`/projects/${selectedProject.slug}`}
+                      className="min-h-[44px] inline-flex items-center justify-center px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 hover:bg-slate-200 dark:bg-navy-800 dark:hover:bg-navy-700 transition-colors"
+                    >
+                      Full Case Study
+                    </Link>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => handleRequestSimilar(selectedProject.title)}
+                    className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-700 hover:to-rose-700 shadow-sm cursor-pointer"
+                  >
+                    <PhoneCall className="w-3.5 h-3.5" />
+                    <span>Request Similar Scope</span>
+                  </button>
                 </div>
               </div>
             </div>
