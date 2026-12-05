@@ -9,31 +9,47 @@ import BlogSection from "@/components/BlogSection";
 import CtaSection from "@/components/CtaSection";
 import JsonLd from "@/components/JsonLd";
 import { getAllBlogPosts } from "@/lib/db-helpers";
-import { buildBreadcrumbJsonLd, buildCollectionJsonLd } from "@/lib/seo";
+import {
+  buildBreadcrumbJsonLd,
+  buildCollectionJsonLd,
+  resolveRequestSiteUrl,
+  resolveOgImages,
+} from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "Technical Bulletins & Engineering Insights",
-  description:
-    "Field-tested methodologies in PLC/SCADA integration, explosion-proof surveillance, and remote telemetry architectures.",
-  alternates: {
-    canonical: "/blog",
-  },
-  openGraph: {
-    title: "Technical Bulletins & Engineering Insights | CSD Enterprises",
+export async function generateMetadata(): Promise<Metadata> {
+  const siteUrl = await resolveRequestSiteUrl();
+  const images = resolveOgImages(
+    null,
+    "CSD Enterprises — Technical Bulletins & Insights",
+    siteUrl
+  );
+
+  return {
+    title: "Technical Bulletins & Engineering Insights",
     description:
       "Field-tested methodologies in PLC/SCADA integration, explosion-proof surveillance, and remote telemetry architectures.",
-    url: "/blog",
-    type: "website",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Technical Bulletins & Engineering Insights | CSD Enterprises",
-    description:
-      "Technical whitepapers on SCADA integration, hazardous-area CCTV, and hydrometrology systems.",
-  },
-};
+    alternates: {
+      canonical: `${siteUrl}/blog`,
+    },
+    openGraph: {
+      title: "Technical Bulletins & Engineering Insights | CSD Enterprises",
+      description:
+        "Field-tested methodologies in PLC/SCADA integration, explosion-proof surveillance, and remote telemetry architectures.",
+      url: `${siteUrl}/blog`,
+      type: "website",
+      images,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: "Technical Bulletins & Engineering Insights | CSD Enterprises",
+      description:
+        "Technical whitepapers on SCADA integration, hazardous-area CCTV, and hydrometrology systems.",
+      images: images.map((img) => img.url),
+    },
+  };
+}
 
 export default async function BlogDirectoryPage() {
   const { posts, settings, navigation, services } = await getAllBlogPosts();

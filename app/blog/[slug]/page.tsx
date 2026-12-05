@@ -8,7 +8,12 @@ import Footer from "@/components/Footer";
 import FloatingWhatsApp from "@/components/FloatingWhatsApp";
 import JsonLd from "@/components/JsonLd";
 import { getBlogPostDetails } from "@/lib/db-helpers";
-import { buildArticleJsonLd, buildBreadcrumbJsonLd } from "@/lib/seo";
+import {
+  buildArticleJsonLd,
+  buildBreadcrumbJsonLd,
+  resolveRequestSiteUrl,
+  resolveOgImages,
+} from "@/lib/seo";
 import {
   ArrowRight,
   Calendar,
@@ -37,31 +42,33 @@ export async function generateMetadata({ params }: BlogPageProps): Promise<Metad
     };
   }
 
+  const siteUrl = await resolveRequestSiteUrl();
   const companyName = settings?.companyName || "CSD Enterprises";
   const title = `${post.title} | Technical Bulletin | ${companyName}`;
   const description = post.excerpt || `${post.title} - Technical Engineering Insights by ${companyName}.`;
+  const images = resolveOgImages(post.coverImage, title, siteUrl);
 
   return {
     title,
     description,
     keywords: [post.category, ...(post.tags || []), companyName].filter(Boolean) as string[],
     alternates: {
-      canonical: `/blog/${slug}`,
+      canonical: `${siteUrl}/blog/${slug}`,
     },
     openGraph: {
       title,
       description,
-      url: `/blog/${slug}`,
+      url: `${siteUrl}/blog/${slug}`,
       type: "article",
       publishedTime: post.publishedAt ? new Date(post.publishedAt).toISOString() : undefined,
       authors: post.author ? [post.author] : undefined,
-      images: post.coverImage ? [{ url: post.coverImage }] : undefined,
+      images,
     },
     twitter: {
       card: "summary_large_image",
       title,
       description,
-      images: post.coverImage ? [post.coverImage] : undefined,
+      images: images.map((img) => img.url),
     },
   };
 }

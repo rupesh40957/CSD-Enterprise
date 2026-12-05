@@ -1,15 +1,13 @@
 import type { MetadataRoute } from "next";
 import { getDatabase } from "@/lib/mongodb";
 import { FULL_SERVICES_CATALOG } from "@/lib/services-catalog";
+import { resolveRequestSiteUrl } from "@/lib/seo";
 import { Service, Project, BlogPost } from "@/models";
 
 export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://csdenterprises.in").replace(
-    /\/$/,
-    ""
-  );
+  const baseUrl = await resolveRequestSiteUrl();
   const now = new Date();
 
   const staticEntries: MetadataRoute.Sitemap = [

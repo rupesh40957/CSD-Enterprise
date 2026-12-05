@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/context/ThemeContext";
+import { getSiteUrl, BRAND_OG_IMAGE } from "@/lib/seo";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -20,7 +21,7 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://csdenterprises.in"),
+  metadataBase: new URL(getSiteUrl()),
   title: {
     default: "CSD Enterprises | Industrial Automation, IT Infrastructure & System Integration",
     template: "%s | CSD Enterprises",
@@ -60,26 +61,19 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "en_IN",
-    url: "https://csdenterprises.in",
+    url: "/",
     siteName: "CSD Enterprises",
     title: "CSD Enterprises | Industrial Automation & System Integration",
     description:
       "Enterprise systems integration, PLC/DCS, SCADA, explosion-proof CCTV, AWS hydrometrology, and mission-critical IT infrastructure for offshore & onshore clients.",
-    images: [
-      {
-        url: "/images/automation-hero.jpg",
-        width: 1200,
-        height: 630,
-        alt: "CSD Enterprises Industrial Automation & Telemetry",
-      },
-    ],
+    images: [BRAND_OG_IMAGE],
   },
   twitter: {
     card: "summary_large_image",
     title: "CSD Enterprises | Industrial Automation & IT Infrastructure",
     description:
       "Offshore & onshore systems integration, PLC/SCADA, CCTV surveillance, and hydrometrology solutions since 2019.",
-    images: ["/images/automation-hero.jpg"],
+    images: [BRAND_OG_IMAGE.url],
   },
   robots: {
     index: true,

@@ -8,7 +8,12 @@ import Footer from "@/components/Footer";
 import FloatingWhatsApp from "@/components/FloatingWhatsApp";
 import JsonLd from "@/components/JsonLd";
 import { getProjectDetails } from "@/lib/db-helpers";
-import { buildBreadcrumbJsonLd, buildProjectJsonLd } from "@/lib/seo";
+import {
+  buildBreadcrumbJsonLd,
+  buildProjectJsonLd,
+  resolveRequestSiteUrl,
+  resolveOgImages,
+} from "@/lib/seo";
 import {
   ArrowRight,
   Building2,
@@ -41,12 +46,14 @@ export async function generateMetadata({ params }: ProjectPageProps): Promise<Me
     };
   }
 
+  const siteUrl = await resolveRequestSiteUrl();
   const companyName = settings?.companyName || "CSD Enterprises";
   const title = `${project.title} | Case Study | ${companyName}`;
   const description =
     project.shortDescription ||
     project.description ||
     `Turnkey deployment for ${project.client} by ${companyName}.`;
+  const images = resolveOgImages(project.image, title, siteUrl);
 
   return {
     title,
@@ -59,20 +66,20 @@ export async function generateMetadata({ params }: ProjectPageProps): Promise<Me
       companyName,
     ].filter(Boolean) as string[],
     alternates: {
-      canonical: `/projects/${slug}`,
+      canonical: `${siteUrl}/projects/${slug}`,
     },
     openGraph: {
       title,
       description,
-      url: `/projects/${slug}`,
+      url: `${siteUrl}/projects/${slug}`,
       type: "article",
-      images: project.image ? [{ url: project.image }] : undefined,
+      images,
     },
     twitter: {
       card: "summary_large_image",
       title,
       description,
-      images: project.image ? [project.image] : undefined,
+      images: images.map((img) => img.url),
     },
   };
 }

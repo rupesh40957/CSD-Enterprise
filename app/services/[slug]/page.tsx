@@ -8,7 +8,12 @@ import Footer from "@/components/Footer";
 import FloatingWhatsApp from "@/components/FloatingWhatsApp";
 import JsonLd from "@/components/JsonLd";
 import { getServiceDetails } from "@/lib/db-helpers";
-import { buildBreadcrumbJsonLd, buildServiceJsonLd } from "@/lib/seo";
+import {
+  buildBreadcrumbJsonLd,
+  buildServiceJsonLd,
+  resolveRequestSiteUrl,
+  resolveOgImages,
+} from "@/lib/seo";
 import {
   ArrowRight,
   CheckCircle2,
@@ -39,12 +44,14 @@ export async function generateMetadata({ params }: ServicePageProps): Promise<Me
     };
   }
 
+  const siteUrl = await resolveRequestSiteUrl();
   const companyName = settings?.companyName || "CSD Enterprises";
   const title = service.seoTitle || `${service.title} | ${companyName}`;
   const description =
     service.seoDescription ||
     service.shortDescription ||
     `${service.title} turnkey engineering solutions by ${companyName}.`;
+  const images = resolveOgImages(service.image, title, siteUrl);
 
   return {
     title,
@@ -56,20 +63,20 @@ export async function generateMetadata({ params }: ServicePageProps): Promise<Me
       companyName,
     ].filter(Boolean) as string[],
     alternates: {
-      canonical: `/services/${slug}`,
+      canonical: `${siteUrl}/services/${slug}`,
     },
     openGraph: {
       title,
       description,
-      url: `/services/${slug}`,
+      url: `${siteUrl}/services/${slug}`,
       type: "website",
-      images: service.image ? [{ url: service.image }] : undefined,
+      images,
     },
     twitter: {
       card: "summary_large_image",
       title,
       description,
-      images: service.image ? [service.image] : undefined,
+      images: images.map((img) => img.url),
     },
   };
 }

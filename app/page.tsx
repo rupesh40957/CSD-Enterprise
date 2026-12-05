@@ -6,7 +6,12 @@ import DynamicSectionRenderer, { DynamicHomeData } from "@/components/DynamicSec
 import FloatingWhatsApp from "@/components/FloatingWhatsApp";
 import Footer from "@/components/Footer";
 import JsonLd from "@/components/JsonLd";
-import { buildOrganizationJsonLd, buildFaqJsonLd } from "@/lib/seo";
+import {
+  buildOrganizationJsonLd,
+  buildFaqJsonLd,
+  resolveRequestSiteUrl,
+  resolveOgImages,
+} from "@/lib/seo";
 import {
   WebsiteSettings,
   NavigationItem,
@@ -27,11 +32,33 @@ import {
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  alternates: {
-    canonical: "/",
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const siteUrl = await resolveRequestSiteUrl();
+  const images = resolveOgImages(null, undefined, siteUrl);
+
+  return {
+    alternates: {
+      canonical: `${siteUrl}/`,
+    },
+    openGraph: {
+      type: "website",
+      locale: "en_IN",
+      url: `${siteUrl}/`,
+      siteName: "CSD Enterprises",
+      title: "CSD Enterprises | Industrial Automation & System Integration",
+      description:
+        "Enterprise systems integration, PLC/DCS, SCADA, explosion-proof CCTV, AWS hydrometrology, and mission-critical IT infrastructure for offshore & onshore clients.",
+      images,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: "CSD Enterprises | Industrial Automation & IT Infrastructure",
+      description:
+        "Offshore & onshore systems integration, PLC/SCADA, CCTV surveillance, and hydrometrology solutions since 2019.",
+      images: images.map((img) => img.url),
+    },
+  };
+}
 
 async function getHomeData(): Promise<{
   settings: WebsiteSettings | null;

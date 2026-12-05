@@ -9,31 +9,47 @@ import ServicesSection from "@/components/ServicesSection";
 import CtaSection from "@/components/CtaSection";
 import JsonLd from "@/components/JsonLd";
 import { getAllServices } from "@/lib/db-helpers";
-import { buildBreadcrumbJsonLd, buildCollectionJsonLd } from "@/lib/seo";
+import {
+  buildBreadcrumbJsonLd,
+  buildCollectionJsonLd,
+  resolveRequestSiteUrl,
+  resolveOgImages,
+} from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "Services & Engineering Verticals",
-  description:
-    "Explore 18+ specialized industrial automation, PLC/SCADA, explosion-proof CCTV, hydrometrology AWS, OFC networks, and AMC engineering services.",
-  alternates: {
-    canonical: "/services",
-  },
-  openGraph: {
-    title: "Services & Engineering Verticals | CSD Enterprises",
+export async function generateMetadata(): Promise<Metadata> {
+  const siteUrl = await resolveRequestSiteUrl();
+  const images = resolveOgImages(
+    null,
+    "CSD Enterprises — Services & Engineering Verticals",
+    siteUrl
+  );
+
+  return {
+    title: "Services & Engineering Verticals",
     description:
       "Explore 18+ specialized industrial automation, PLC/SCADA, explosion-proof CCTV, hydrometrology AWS, OFC networks, and AMC engineering services.",
-    url: "/services",
-    type: "website",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Services & Engineering Verticals | CSD Enterprises",
-    description:
-      "Turnkey PLC/SCADA, explosion-proof CCTV, hydrometrology AWS, OFC networks, and AMC engineering services.",
-  },
-};
+    alternates: {
+      canonical: `${siteUrl}/services`,
+    },
+    openGraph: {
+      title: "Services & Engineering Verticals | CSD Enterprises",
+      description:
+        "Explore 18+ specialized industrial automation, PLC/SCADA, explosion-proof CCTV, hydrometrology AWS, OFC networks, and AMC engineering services.",
+      url: `${siteUrl}/services`,
+      type: "website",
+      images,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: "Services & Engineering Verticals | CSD Enterprises",
+      description:
+        "Turnkey PLC/SCADA, explosion-proof CCTV, hydrometrology AWS, OFC networks, and AMC engineering services.",
+      images: images.map((img) => img.url),
+    },
+  };
+}
 
 export default async function ServicesDirectoryPage() {
   const { services, settings, navigation } = await getAllServices();

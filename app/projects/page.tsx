@@ -9,31 +9,47 @@ import ProjectsShowcase from "@/components/ProjectsShowcase";
 import CtaSection from "@/components/CtaSection";
 import JsonLd from "@/components/JsonLd";
 import { getAllProjects } from "@/lib/db-helpers";
-import { buildBreadcrumbJsonLd, buildCollectionJsonLd } from "@/lib/seo";
+import {
+  buildBreadcrumbJsonLd,
+  buildCollectionJsonLd,
+  resolveRequestSiteUrl,
+  resolveOgImages,
+} from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "Enterprise Projects & Case Studies",
-  description:
-    "Browse landmark turnkey SCADA, CCTV surveillance, hydrometrology, and offshore satcom deployments delivered across India.",
-  alternates: {
-    canonical: "/projects",
-  },
-  openGraph: {
-    title: "Enterprise Projects & Case Studies | CSD Enterprises",
+export async function generateMetadata(): Promise<Metadata> {
+  const siteUrl = await resolveRequestSiteUrl();
+  const images = resolveOgImages(
+    null,
+    "CSD Enterprises — Enterprise Projects & Case Studies",
+    siteUrl
+  );
+
+  return {
+    title: "Enterprise Projects & Case Studies",
     description:
       "Browse landmark turnkey SCADA, CCTV surveillance, hydrometrology, and offshore satcom deployments delivered across India.",
-    url: "/projects",
-    type: "website",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Enterprise Projects & Case Studies | CSD Enterprises",
-    description:
-      "Landmark SCADA, explosion-proof CCTV, hydrometrology, and offshore satcom case studies across India.",
-  },
-};
+    alternates: {
+      canonical: `${siteUrl}/projects`,
+    },
+    openGraph: {
+      title: "Enterprise Projects & Case Studies | CSD Enterprises",
+      description:
+        "Browse landmark turnkey SCADA, CCTV surveillance, hydrometrology, and offshore satcom deployments delivered across India.",
+      url: `${siteUrl}/projects`,
+      type: "website",
+      images,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: "Enterprise Projects & Case Studies | CSD Enterprises",
+      description:
+        "Landmark SCADA, explosion-proof CCTV, hydrometrology, and offshore satcom case studies across India.",
+      images: images.map((img) => img.url),
+    },
+  };
+}
 
 export default async function ProjectsDirectoryPage() {
   const { projects, settings, navigation, services } = await getAllProjects();
