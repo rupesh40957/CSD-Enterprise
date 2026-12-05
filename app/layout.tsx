@@ -69,7 +69,7 @@ export const metadata: Metadata = {
     images: [BRAND_OG_IMAGE],
   },
   twitter: {
-    card: "summary_large_image",
+    card: "summary",
     title: "CSD Enterprises | Industrial Automation & IT Infrastructure",
     description:
       "Offshore & onshore systems integration, PLC/SCADA, CCTV surveillance, and hydrometrology solutions since 2019.",

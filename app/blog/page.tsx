@@ -42,7 +42,7 @@ export async function generateMetadata(): Promise<Metadata> {
       images,
     },
     twitter: {
-      card: "summary_large_image",
+      card: "summary",
       title: "Technical Bulletins & Engineering Insights | CSD Enterprises",
       description:
         "Technical whitepapers on SCADA integration, hazardous-area CCTV, and hydrometrology systems.",

@@ -6,11 +6,11 @@ import { WebsiteSettings, Faq, Service, Project, BlogPost } from "@/models";
 const DEFAULT_PROD_URL = "https://csd-enterprise.vercel.app";
 
 export const BRAND_OG_IMAGE = {
-  url: "/images/og-csd-brand.jpg",
-  width: 1200,
-  height: 630,
-  type: "image/jpeg",
-  alt: "CSD Enterprises | Vision of Connectivity — Industrial Automation & IT Infrastructure",
+  url: "/images/og-csd-logo.png",
+  width: 600,
+  height: 600,
+  type: "image/png",
+  alt: "CSD Enterprises — Official Brand Logo",
 };
 
 export function getSiteUrl(): string {
@@ -138,7 +138,7 @@ export function buildOrganizationJsonLd(settings?: WebsiteSettings | null) {
       name: companyName,
       url: base,
       logo: resolveAbsoluteUrl("/icons/icon-512.png"),
-      image: resolveAbsoluteUrl("/images/og-csd-brand.jpg"),
+      image: resolveAbsoluteUrl("/images/og-csd-logo.png"),
       description:
         "Turnkey industrial automation, PLC/SCADA system integration, explosion-proof CCTV surveillance, hydrometrology AWS, OFC networks, and offshore Satcom engineering across India.",
       foundingDate: "2019",
@@ -237,7 +237,7 @@ export function buildServiceJsonLd(service: Service, settings?: WebsiteSettings 
     description: service.seoDescription || service.shortDescription || service.description,
     serviceType: service.tagline || service.title,
     url: slugUrl,
-    image: resolveAbsoluteUrl(service.image || "/images/og-csd-brand.jpg"),
+    image: resolveAbsoluteUrl(service.image || "/images/og-csd-logo.png"),
     provider: {
       "@type": "Organization",
       "@id": `${base}/#organization`,
@@ -258,7 +258,7 @@ export function buildProjectJsonLd(project: Project, settings?: WebsiteSettings 
     name: project.title,
     description: project.shortDescription || project.description,
     url: resolveAbsoluteUrl(`/projects/${project.slug}`),
-    image: resolveAbsoluteUrl(project.image || "/images/og-csd-brand.jpg"),
+    image: resolveAbsoluteUrl(project.image || "/images/og-csd-logo.png"),
     creator: {
       "@type": "Organization",
       "@id": `${base}/#organization`,
@@ -285,7 +285,7 @@ export function buildArticleJsonLd(post: BlogPost, settings?: WebsiteSettings | 
     headline: post.title,
     description: post.excerpt,
     url: resolveAbsoluteUrl(`/blog/${post.slug}`),
-    image: resolveAbsoluteUrl(post.coverImage || "/images/og-csd-brand.jpg"),
+    image: resolveAbsoluteUrl(post.coverImage || "/images/og-csd-logo.png"),
     articleSection: post.category,
     author: {
       "@type": "Person",

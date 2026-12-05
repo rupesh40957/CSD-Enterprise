@@ -42,7 +42,7 @@ export async function generateMetadata(): Promise<Metadata> {
       images,
     },
     twitter: {
-      card: "summary_large_image",
+      card: "summary",
       title: "Enterprise Projects & Case Studies | CSD Enterprises",
       description:
         "Landmark SCADA, explosion-proof CCTV, hydrometrology, and offshore satcom case studies across India.",

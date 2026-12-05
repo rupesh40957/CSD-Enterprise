@@ -51,7 +51,7 @@ export async function generateMetadata(): Promise<Metadata> {
       images,
     },
     twitter: {
-      card: "summary_large_image",
+      card: "summary",
       title: "CSD Enterprises | Industrial Automation & IT Infrastructure",
       description:
         "Offshore & onshore systems integration, PLC/SCADA, CCTV surveillance, and hydrometrology solutions since 2019.",

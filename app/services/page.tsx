@@ -42,7 +42,7 @@ export async function generateMetadata(): Promise<Metadata> {
       images,
     },
     twitter: {
-      card: "summary_large_image",
+      card: "summary",
       title: "Services & Engineering Verticals | CSD Enterprises",
       description:
         "Turnkey PLC/SCADA, explosion-proof CCTV, hydrometrology AWS, OFC networks, and AMC engineering services.",
